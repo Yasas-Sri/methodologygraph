@@ -1,0 +1,12 @@
+{
+  "name": "methodgraph",
+  "private": true,
+  "packageManager": "pnpm@12.14.0",
+  "scripts": {
+    "dev": "pnpm -C apps/desktop tauri dev",
+    "build": "pnpm -C apps/desktop tauri build",
+    "lint": "pnpm -C apps/desktop lint",
+    "test": "pnpm -C apps/desktop test",
+    "typecheck": "pnpm -C apps/desktop typecheck"
+  }
+}

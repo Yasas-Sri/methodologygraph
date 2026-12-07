@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.dev/schemas/graph.schema.json",
+  "title": "MethodGraph methodology graph",
+  "description": "Source of truth for one paper's methodology graph. Version 1.0. See docs/graph-schema.md for semantics and the semantic validation rules (V-codes) that JSON Schema cannot express.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "graph_id", "paper", "nodes", "edges", "evidence", "reproducibility", "revision"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "graph_id": { "$ref": "#/$defs/id" },
+    "paper": { "$ref": "#/$defs/paper" },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "reproducibility": { "type": "array", "items": { "$ref": "#/$defs/repro_item" } },
+    "revision": { "$ref": "#/$defs/revision" },
+    "layout": { "$ref": "#/$defs/layout" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "provenance": {
+      "description": "explicit = stated in the paper and backed by verified evidence; inferred = system interpretation; user_added = entered by a person.",
+      "enum": ["explicit", "inferred", "user_added"]
+    },
+    "review_status": { "enum": ["unreviewed", "accepted", "rejected", "edited"] },
+    "confidence": {
+      "description": "Extraction signal for prioritising review. Not a correctness guarantee.",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "uniqueItems": true
+    },
+    "paper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paper_id", "title", "source_sha256", "document_id"],
+      "properties": {
+        "paper_id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1 },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "year": { "type": ["integer", "null"] },
+        "arxiv_id": { "type": ["string", "null"] },
+        "doi": { "type": ["string", "null"] },
+        "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "document_id": { "$ref": "#/$defs/id", "description": "id of the normalized document this graph's evidence points into" }
+      }
+    },
+    "node_type": {
+      "enum": [
+        "dataset",
+        "preprocessing",
+        "augmentation",
+        "model",
+        "component",
+        "algorithm",
+        "representation",
+        "training",
+        "objective",
+        "optimizer",
+        "evaluation",
+        "metric",
+        "baseline",
+        "output",
+        "stage",
+        "other"
+      ]
+    },
+    "attribute": {
+      "description": "A reported setting on a node, e.g. learning rate, top-k, embedding size. Hyperparameters are attributes, not nodes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "provenance", "evidence_ids"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean"] },
+        "unit": { "type": ["string", "null"] },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "evidence_ids": { "$ref": "#/$defs/evidence_ids" }
+      }
+    },
+    "notation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol", "meaning", "evidence_ids"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "description": "As written, LaTeX allowed, e.g. \\tau or s_{dense}(q,d)" },
+        "meaning": { "type": "string", "minLength": 1 },
+        "evidence_ids": { "$ref": "#/$defs/evidence_ids" }
+      }
+    },
+    "missing": {
+      "description": "Something a reader would expect for this node that the paper does not state. Never filled with a default.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "note"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "type", "name", "description", "parent_id", "contribution", "phase",
+        "inputs", "outputs", "attributes", "notation", "missing",
+        "provenance", "confidence", "review_status", "evidence_ids"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/node_type" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "aliases": {
+          "description": "Other phrases the paper uses for this item, verbatim.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "description": { "type": "string", "maxLength": 600 },
+        "parent_id": {
+          "description": "Hierarchy for overview-to-detail. null = top level. Parent must be a node (usually type 'stage' or 'model').",
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "contribution": {
+          "description": "novel = introduced by this paper; reused = taken from prior work; unknown = paper does not make it clear.",
+          "enum": ["novel", "reused", "unknown"]
+        },
+        "reused_from": {
+          "description": "Citation as it appears in the paper, e.g. 'Robertson and Zaragoza, 2009' or '[12]'. Only when contribution = reused.",
+          "type": ["string", "null"]
+        },
+        "phase": { "enum": ["training", "inference", "both", "unknown"] },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "outputs": { "type": "array", "items": { "type": "string" } },
+        "attributes": { "type": "array", "items": { "$ref": "#/$defs/attribute" } },
+        "notation": { "type": "array", "items": { "$ref": "#/$defs/notation" } },
+        "missing": { "type": "array", "items": { "$ref": "#/$defs/missing" } },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "review_status": { "$ref": "#/$defs/review_status" },
+        "evidence_ids": { "$ref": "#/$defs/evidence_ids" },
+        "extraction_run_id": { "type": ["string", "null"] },
+        "user_note": { "type": ["string", "null"] }
+      }
+    },
+    "edge_type": {
+      "description": "Use data_flow when the source's output is consumed by the target; use sequence only for ordering without data handoff. See docs/graph-schema.md tie-break rules. Containment is expressed with node.parent_id, not edges.",
+      "enum": [
+        "data_flow",
+        "sequence",
+        "trained_with",
+        "configured_by",
+        "evaluated_by",
+        "compared_against",
+        "derived_from",
+        "related_to"
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "target", "type", "label", "provenance", "confidence", "review_status", "evidence_ids"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "source": { "$ref": "#/$defs/id" },
+        "target": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/edge_type" },
+        "label": {
+          "description": "What flows or how they relate, e.g. 'top-100 passages'. Required (may be empty string) so the UI can show it consistently.",
+          "type": "string",
+          "maxLength": 120
+        },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "review_status": { "$ref": "#/$defs/review_status" },
+        "evidence_ids": { "$ref": "#/$defs/evidence_ids" },
+        "extraction_run_id": { "type": ["string", "null"] },
+        "user_note": { "type": ["string", "null"] }
+      }
+    },
+    "bbox": {
+      "description": "PDF user-space points, origin top-left of the page (converted from PDF bottom-left at parse time).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "x0", "y0", "x1", "y1"],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "x0": { "type": "number" },
+        "y0": { "type": "number" },
+        "x1": { "type": "number" },
+        "y1": { "type": "number" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "block_id", "quote", "page", "section", "char_start", "char_end", "bbox", "verification"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["text", "equation", "figure", "table", "caption", "manual"] },
+        "block_id": {
+          "description": "Block in the normalized document. null only for kind=manual with no block.",
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "quote": {
+          "description": "Short verbatim excerpt (<= 300 chars). Must be found in the referenced block; see V-rules.",
+          "type": "string",
+          "maxLength": 300
+        },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "section": { "type": ["string", "null"] },
+        "char_start": { "type": ["integer", "null"], "minimum": 0, "description": "Offset of quote inside block.text" },
+        "char_end": { "type": ["integer", "null"], "minimum": 0 },
+        "bbox": { "oneOf": [{ "$ref": "#/$defs/bbox" }, { "type": "null" }] },
+        "verification": {
+          "description": "exact = quote found verbatim after whitespace normalisation; fuzzy = found with high similarity; failed = not found; manual = attached by a user.",
+          "enum": ["exact", "fuzzy", "failed", "manual"]
+        }
+      }
+    },
+    "repro_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "status", "value", "evidence_ids"],
+      "properties": {
+        "key": {
+          "enum": [
+            "datasets", "dataset_splits", "preprocessing", "model_architecture", "model_size",
+            "objective", "optimizer", "learning_rate", "lr_schedule", "batch_size",
+            "training_steps_or_epochs", "stopping_criterion", "random_seeds", "hardware",
+            "training_time", "evaluation_metrics", "baselines", "code_availability",
+            "data_availability", "other"
+          ]
+        },
+        "label": { "type": ["string", "null"], "description": "Human label when key = other" },
+        "status": { "enum": ["found", "partial", "not_found"] },
+        "value": { "type": ["string", "null"], "description": "null when not_found. Never a guessed default." },
+        "node_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "evidence_ids": { "$ref": "#/$defs/evidence_ids" }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "created_at", "reason"],
+      "properties": {
+        "number": { "type": "integer", "minimum": 1 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "reason": { "enum": ["initial_extraction", "re_extraction", "user_edit", "import", "migration", "manual_creation"] },
+        "parent_revision": { "type": ["integer", "null"] },
+        "extraction_run_id": { "type": ["string", "null"] }
+      }
+    },
+    "layout": {
+      "description": "Optional saved positions so manual layout survives reopen. Keyed by node id.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y"],
+            "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+          }
+        },
+        "collapsed": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+      }
+    }
+  }
+}

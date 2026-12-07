@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.dev/schemas/document.schema.json",
+  "title": "MethodGraph normalized document",
+  "description": "Parser-independent representation of a paper. Every parser adapter must emit this. Evidence records point into blocks by id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "document_id", "source", "parser", "metadata", "sections", "blocks", "warnings"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "document_id": { "$ref": "#/$defs/id" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sha256", "filename", "page_count"],
+      "properties": {
+        "kind": { "enum": ["pdf", "latex", "text"] },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "filename": { "type": "string" },
+        "page_count": { "type": ["integer", "null"], "minimum": 0 },
+        "text_extractable": { "type": "boolean", "description": "false for image-only PDFs (no OCR in MVP)" }
+      }
+    },
+    "parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "options": { "type": "object" }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "authors", "abstract"],
+      "properties": {
+        "title": { "type": ["string", "null"] },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "abstract": { "type": ["string", "null"] },
+        "year": { "type": ["integer", "null"] },
+        "arxiv_id": { "type": ["string", "null"] },
+        "doi": { "type": ["string", "null"] }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "heading", "number", "level", "parent_id", "role", "block_ids"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "heading": { "type": "string" },
+          "number": { "type": ["string", "null"], "description": "e.g. '3.2' if printed" },
+          "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "parent_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+          "role": {
+            "description": "Coarse role guess used to rank passages for extraction.",
+            "enum": ["abstract", "introduction", "related_work", "method", "experiments", "results", "discussion", "conclusion", "appendix", "references", "other"]
+          },
+          "block_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "text", "section_id", "page", "bbox"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "kind": { "enum": ["paragraph", "heading", "equation", "caption", "table", "figure", "list_item", "footnote", "reference", "other"] },
+          "text": { "type": "string" },
+          "latex": { "type": ["string", "null"], "description": "Equation source when the parser recovers it" },
+          "section_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+          "page": { "type": ["integer", "null"], "minimum": 1 },
+          "bbox": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["page", "x0", "y0", "x1", "y1"],
+                "properties": {
+                  "page": { "type": "integer", "minimum": 1 },
+                  "x0": { "type": "number" },
+                  "y0": { "type": "number" },
+                  "x1": { "type": "number" },
+                  "y1": { "type": "number" }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "label": { "type": ["string", "null"], "description": "e.g. 'Figure 2', 'Eq. (3)', 'Table 1'" }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "page": { "type": ["integer", "null"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 80 }
+  }
+}

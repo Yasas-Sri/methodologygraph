@@ -1,0 +1,66 @@
+{
+  "_comment": "Fictional paper written for MethodGraph fixtures. Freely redistributable (CC0). Not a real publication; numbers are invented.",
+  "title": "HyRe: Hybrid Sparse-Dense Retrieval with Listwise Reranking for Open-Domain Question Answering",
+  "authors": ["Ada Example", "Ben Sample"],
+  "year": 2026,
+  "sections": [
+    {
+      "id": "sec_abstract", "heading": "Abstract", "number": null, "level": 1, "role": "abstract",
+      "blocks": [
+        {"id": "b_abs_1", "kind": "paragraph", "text": "We present HyRe, a retrieval pipeline for open-domain question answering that fuses sparse and dense retrieval scores and then reorders candidates with a listwise cross-encoder. On Natural Questions, HyRe improves Recall@20 over a dense-only retriever while adding modest latency. We release code and trained checkpoints."}
+      ]
+    },
+    {
+      "id": "sec_1", "heading": "Introduction", "number": "1", "level": 1, "role": "introduction",
+      "blocks": [
+        {"id": "b_1_1", "kind": "paragraph", "text": "Open-domain question answering systems usually retrieve a small set of passages from a large corpus and then read them to produce an answer. Sparse retrievers such as BM25 match exact terms well but miss paraphrases, while dense retrievers capture meaning but can miss rare entities. Our contribution is twofold: a score-level fusion of the two retrievers with a single tuned weight, and a listwise reranker that scores all candidates jointly instead of one at a time."}
+      ]
+    },
+    {
+      "id": "sec_2", "heading": "Method", "number": "2", "level": 1, "role": "method",
+      "blocks": []
+    },
+    {
+      "id": "sec_2_1", "heading": "Overview", "number": "2.1", "level": 2, "role": "method", "parent": "sec_2",
+      "blocks": [
+        {"id": "b_2_1_1", "kind": "paragraph", "text": "HyRe has three stages, shown in Figure 1. First, a hybrid retriever selects the top 100 passages from the Wikipedia corpus. Second, a listwise reranker reorders these candidates and keeps the top 20. Third, a reader model generates the answer from the reranked passages."},
+        {"id": "b_fig_1", "kind": "caption", "label": "Figure 1", "text": "Figure 1: The HyRe pipeline. A question is sent to BM25 and a dense encoder; their normalized scores are fused, the top 100 passages are reranked jointly, and the top 20 are passed to the reader."}
+      ]
+    },
+    {
+      "id": "sec_2_2", "heading": "Hybrid First-Stage Retrieval", "number": "2.2", "level": 2, "role": "method", "parent": "sec_2",
+      "blocks": [
+        {"id": "b_2_2_1", "kind": "paragraph", "text": "We split each Wikipedia article into passages of 100 words. For sparse retrieval we use BM25 (Robertson and Zaragoza, 2009) with default Pyserini parameters. For dense retrieval we use a bi-encoder initialised from the DPR question and context encoders (Karpukhin et al., 2020), which maps questions and passages to 768-dimensional vectors; passage vectors are indexed with FAISS."},
+        {"id": "b_2_2_2", "kind": "paragraph", "text": "Because the two score distributions differ, we min-max normalize each score over the top 1000 results of its retriever before fusion. The fused score is computed as in Equation 1, where lambda is tuned on the development set and set to 0.3."},
+        {"id": "b_eq_1", "kind": "equation", "label": "Eq. (1)", "text": "s(q, d) = lambda * s_bm25(q, d) + (1 - lambda) * s_dense(q, d)    (1)"}
+      ]
+    },
+    {
+      "id": "sec_2_3", "heading": "Listwise Reranking", "number": "2.3", "level": 2, "role": "method", "parent": "sec_2",
+      "blocks": [
+        {"id": "b_2_3_1", "kind": "paragraph", "text": "Pointwise rerankers score each passage independently, which ignores redundancy among candidates. Our listwise reranker instead concatenates the question with a window of 20 candidate passages and outputs a relevance score for every passage in the window. We slide the window over the 100 candidates with a stride of 10 and average the scores of passages that appear in more than one window. The reranker is a cross-encoder built on a 330M-parameter encoder."}
+      ]
+    },
+    {
+      "id": "sec_2_4", "heading": "Answer Generation", "number": "2.4", "level": 2, "role": "method", "parent": "sec_2",
+      "blocks": [
+        {"id": "b_2_4_1", "kind": "paragraph", "text": "The reader is a Fusion-in-Decoder model (Izacard and Grave, 2021) that encodes each of the top 20 passages together with the question and decodes a short answer. We use the publicly released reader checkpoint without further training."}
+      ]
+    },
+    {
+      "id": "sec_3", "heading": "Training", "number": "3", "level": 1, "role": "method",
+      "blocks": [
+        {"id": "b_3_1", "kind": "paragraph", "text": "We fine-tune the dense encoder and train the reranker on the Natural Questions training split. Hard negatives for the dense encoder are mined from BM25. The reranker is trained with the listwise softmax loss in Equation 2, where tau is a temperature and P+ is the gold passage within the window."},
+        {"id": "b_eq_2", "kind": "equation", "label": "Eq. (2)", "text": "L = - log ( exp(r(q, p+) / tau) / sum_j exp(r(q, p_j) / tau) )    (2)"},
+        {"id": "b_3_2", "kind": "paragraph", "text": "Both models are optimized with AdamW. The dense encoder uses a learning rate of 2e-5 and a batch size of 128 for 40 epochs. The reranker uses a learning rate of 1e-5 with linear warmup over the first 1000 steps."}
+      ]
+    },
+    {
+      "id": "sec_4", "heading": "Experiments", "number": "4", "level": 1, "role": "experiments",
+      "blocks": [
+        {"id": "b_4_1", "kind": "paragraph", "text": "We evaluate on the Natural Questions test set. Retrieval quality is measured with Recall@20 and Recall@100, and end-to-end quality with exact match (EM). We compare HyRe with BM25 alone, with the DPR retriever alone, and with a pointwise monoBERT reranker applied to the same hybrid candidates."},
+        {"id": "b_4_2", "kind": "paragraph", "text": "HyRe reaches 84.1 Recall@20 compared with 79.4 for DPR alone, and improves EM from 41.5 to 44.2. Listwise reranking adds 38 ms of latency per question."}
+      ]
+    }
+  ]
+}
