@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PdfViewer } from "./features/pdf/PdfViewer";
 import { GraphCanvas } from "./features/reader/GraphCanvas";
 import { Inspector } from "./features/reader/Inspector";
 import type { LayoutFn } from "./features/reader/layout";
@@ -10,6 +11,7 @@ import { useBackend } from "./lib/backend/backendContext";
 export default function App({ layout }: { layout?: LayoutFn }) {
   const backend = useBackend();
   const [project, setProject] = useState<OpenProject | null>(null);
+  const [pdf, setPdf] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<string | null>(null);
   const selection = useReaderStore((s) => s.selection);
 
@@ -17,7 +19,9 @@ export default function App({ layout }: { layout?: LayoutFn }) {
     backend
       .listProjects()
       .then(async ([first]) => {
-        if (first) setProject(await backend.openProject(first.id));
+        if (!first) return;
+        setProject(await backend.openProject(first.id));
+        setPdf(await backend.readPdfBytes(first.id));
       })
       .catch((e: unknown) => setError(String(e)));
   }, [backend]);
@@ -36,10 +40,18 @@ export default function App({ layout }: { layout?: LayoutFn }) {
           <main className="min-w-0 flex-1">
             <GraphCanvas graph={project.graph} layout={layout} />
           </main>
-          {/* PDF panel goes above the inspector in P0-09 (ui-spec §2). */}
-          <aside className="w-96 shrink-0 overflow-y-auto border-l bg-white" aria-label="Inspector">
-            <Inspector graph={project.graph} selection={selection} />
-          </aside>
+          {/* ui-spec §2: PDF on top, inspector below. */}
+          <div className="flex w-[min(42rem,45%)] shrink-0 flex-col border-l">
+            <section className="min-h-0 flex-[3]" aria-label="PDF">
+              {pdf && <PdfViewer bytes={pdf} graph={project.graph} />}
+            </section>
+            <aside
+              className="min-h-0 flex-[2] overflow-y-auto border-t bg-white"
+              aria-label="Inspector"
+            >
+              <Inspector graph={project.graph} selection={selection} />
+            </aside>
+          </div>
         </div>
       )}
     </div>

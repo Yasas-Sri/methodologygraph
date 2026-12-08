@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import App from "./App";
 import { BackendProvider } from "./lib/backend/BackendProvider";
 import { MockBackend } from "./lib/backend/mock/MockBackend";
@@ -7,6 +7,11 @@ import { installReactFlowMocks } from "./test/reactFlowMocks";
 import { syncLayout } from "./test/syncLayout";
 
 beforeAll(installReactFlowMocks);
+// jsdom has no canvas; the PDF itself is covered by locateQuote.test.ts and Playwright.
+vi.mock("./features/pdf/pdfjs", () => ({
+  TextLayer: vi.fn(),
+  loadPdf: () => ({ promise: new Promise(() => {}), destroy: async () => {} }),
+}));
 
 test("opens the first project and shows its graph", async () => {
   render(

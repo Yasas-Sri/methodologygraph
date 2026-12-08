@@ -1,14 +1,16 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test } from "vitest";
 import hyre from "../../../../../fixtures/expected-graphs/hyre-sample.graph.json";
 import type { Graph } from "../../lib/types/generated/graph";
 import { Inspector } from "./Inspector";
-import { useReaderStore } from "./readerStore";
+import { ownerOf, useReaderStore } from "./readerStore";
 
 const graph = hyre as unknown as Graph;
 const quote = (id: string) => graph.evidence.find((e) => e.id === id)?.quote ?? "";
 
-beforeEach(() => useReaderStore.setState({ selection: null, focusedEvidenceId: null }));
+beforeEach(() =>
+  useReaderStore.setState({ selection: null, focusedEvidenceId: null, focusSeq: 0, located: null }),
+);
 
 describe("Inspector", () => {
   test("algo_score_fusion: λ = 0.3 with its quote, 2 notation entries, 3 evidence cards", () => {
@@ -68,4 +70,27 @@ describe("Inspector", () => {
     render(<Inspector graph={g} selection={{ kind: "node", id: "algo_score_fusion" }} />);
     expect(screen.getByText("Unverified quotes (1)")).toBeInTheDocument();
   });
+});
+
+test("a card says when the PDF could only place the evidence approximately", () => {
+  render(<Inspector graph={graph} selection={{ kind: "node", id: "algo_score_fusion" }} />);
+  fireEvent.click(screen.getAllByTestId("evidence-card")[0] as HTMLElement);
+  expect(screen.queryByText("approximate location")).toBeNull();
+  act(() => useReaderStore.getState().setLocated("approximate"));
+  expect(screen.getByText("approximate location")).toBeInTheDocument();
+});
+
+test("ownerOf maps evidence back to its node, attribute/notation owner, or edges", () => {
+  expect(ownerOf(graph, "ev_07")).toEqual({ kind: "node", id: "algo_score_fusion" });
+  const edgeOnly = graph.evidence.find(
+    (ev) =>
+      !graph.nodes.some(
+        (n) =>
+          n.evidence_ids.includes(ev.id) ||
+          n.attributes.some((a) => a.evidence_ids.includes(ev.id)) ||
+          n.notation.some((s) => s.evidence_ids.includes(ev.id)),
+      ),
+  );
+  if (edgeOnly) expect(ownerOf(graph, edgeOnly.id)?.kind).toBe("edge");
+  expect(ownerOf(graph, "ev_nope")).toBeNull();
 });

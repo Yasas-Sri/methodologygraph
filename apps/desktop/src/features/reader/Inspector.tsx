@@ -77,6 +77,7 @@ const VERIFICATION_STYLE: Record<Evidence["verification"], string> = {
 
 function EvidenceCard({ ev }: { ev: Evidence }) {
   const focusEvidence = useReaderStore((s) => s.focusEvidence);
+  const located = useReaderStore((s) => (s.focusedEvidenceId === ev.id ? s.located : null));
   return (
     <li>
       <button
@@ -95,6 +96,12 @@ function EvidenceCard({ ev }: { ev: Evidence }) {
           </span>
         </span>
         <q className="text-neutral-800">{ev.quote}</q>
+        {located === "approximate" && (
+          <span className="mt-1 block text-xs text-amber-700">approximate location</span>
+        )}
+        {located === "unknown" && ev.page !== null && (
+          <span className="mt-1 block text-xs text-amber-700">location unknown</span>
+        )}
       </button>
     </li>
   );
