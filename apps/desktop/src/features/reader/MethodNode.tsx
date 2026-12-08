@@ -8,12 +8,12 @@ export type MethodFlowNode = Node<MethodNodeData, "method">;
 
 const HANDLE = "!size-1 !min-w-0 !border-0 !bg-transparent";
 
-export function MethodNode({ data }: NodeProps<MethodFlowNode>) {
+export function MethodNode({ data, selected }: NodeProps<MethodFlowNode>) {
   const { node } = data.view;
   const Icon = TYPE_ICON[node.type];
   return (
     <div
-      className={`flex h-full w-full items-center gap-2 px-3 text-sm shadow-sm ${nodeChrome(node)}`}
+      className={`flex h-full w-full items-center gap-2 px-3 text-sm shadow-sm ${nodeChrome(node)} ${selected ? "ring-2 ring-sky-500 ring-offset-2" : ""}`}
       title={`${node.name} · ${node.type}${node.provenance === "inferred" ? " · inferred" : ""}`}
     >
       <Handle type="target" position={Position.Left} className={HANDLE} isConnectable={false} />

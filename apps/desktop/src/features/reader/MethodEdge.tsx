@@ -17,7 +17,7 @@ export type MethodFlowEdge = Edge<MethodEdgeData, "method">;
  * Other types: thin arrow with a type tag. Inferred: dashed. Merged parallels: ×n badge.
  */
 export function MethodEdge(props: EdgeProps<MethodFlowEdge>) {
-  const { id, data, markerEnd } = props;
+  const { id, data, markerEnd, selected } = props;
   const { zoom } = useViewport();
   const [path, labelX, labelY] = getBezierPath(props);
   if (!data) return null;
@@ -41,8 +41,8 @@ export function MethodEdge(props: EdgeProps<MethodFlowEdge>) {
         markerEnd={markerEnd}
         interactionWidth={16}
         style={{
-          stroke: dataFlow ? "#404040" : "#8a8a8a",
-          strokeWidth: dataFlow ? 1.75 : 1,
+          stroke: selected ? "#0ea5e9" : dataFlow ? "#404040" : "#8a8a8a",
+          strokeWidth: (dataFlow ? 1.75 : 1) + (selected ? 1 : 0),
           strokeDasharray: view.inferred ? "6 4" : undefined,
         }}
       />

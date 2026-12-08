@@ -1,8 +1,38 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, expect, test } from "vitest";
 import App from "./App";
+import { BackendProvider } from "./lib/backend/BackendProvider";
+import { MockBackend } from "./lib/backend/mock/MockBackend";
+import { installReactFlowMocks } from "./test/reactFlowMocks";
+import { syncLayout } from "./test/syncLayout";
 
-test("renders the app title", () => {
-  render(<App />);
+beforeAll(installReactFlowMocks);
+
+test("opens the first project and shows its graph", async () => {
+  render(
+    <BackendProvider backend={new MockBackend()}>
+      <App layout={syncLayout} />
+    </BackendProvider>,
+  );
   expect(screen.getByRole("heading", { name: "MethodGraph" })).toBeInTheDocument();
+  expect(await screen.findByText("Hybrid first-stage retrieval")).toBeInTheDocument();
+});
+
+test("clicking a node shows it in the inspector", async () => {
+  render(
+    <BackendProvider backend={new MockBackend()}>
+      <App layout={syncLayout} />
+    </BackendProvider>,
+  );
+  await screen.findByText("Hybrid first-stage retrieval");
+  const node = document.querySelector(
+    '[data-id="prep_passage_split"].react-flow__node',
+  ) as HTMLElement;
+  fireEvent.click(node);
+  const inspector = screen.getByRole("complementary", { name: "Inspector" });
+  await waitFor(() =>
+    expect(within(inspector).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Passage splitting",
+    ),
+  );
 });

@@ -10,14 +10,14 @@ export type StageFlowNode = Node<StageNodeData, "stage">;
 const HANDLE = "!size-1 !min-w-0 !border-0 !bg-transparent";
 
 /** A node with children: a box when collapsed, a container with a header bar when expanded. */
-export function StageNode({ data }: NodeProps<StageFlowNode>) {
+export function StageNode({ data, selected }: NodeProps<StageFlowNode>) {
   const { view, onToggle } = data;
   const { node } = view;
   const Icon = TYPE_ICON[node.type];
   const Chevron = view.collapsed ? ChevronRight : ChevronDown;
   return (
     <div
-      className={`flex h-full w-full flex-col ${nodeChrome(node)} ${view.collapsed ? "shadow" : "!bg-neutral-50/60"}`}
+      className={`flex h-full w-full flex-col ${nodeChrome(node)} ${view.collapsed ? "shadow" : "!bg-neutral-50/60"} ${selected ? "ring-2 ring-sky-500 ring-offset-2" : ""}`}
     >
       <Handle type="target" position={Position.Left} className={HANDLE} isConnectable={false} />
       <div className="flex items-center gap-2 rounded-t-[inherit] border-b border-neutral-300 bg-neutral-100 px-2 py-1.5 text-sm font-semibold">

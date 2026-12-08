@@ -6,6 +6,7 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Graph } from "../../lib/types/generated/graph";
@@ -14,6 +15,7 @@ import { buildView, initialCollapsed, type GraphView } from "./graphView";
 import type { Box, LayoutFn } from "./layout";
 import { MethodEdge, type MethodFlowEdge } from "./MethodEdge";
 import { MethodNode, type MethodFlowNode } from "./MethodNode";
+import { useReaderStore } from "./readerStore";
 import { StageNode, type StageFlowNode } from "./StageNode";
 
 const nodeTypes = { method: MethodNode, stage: StageNode };
@@ -38,6 +40,8 @@ function Canvas({ graph, layout = workerLayout }: GraphCanvasProps) {
   const [hoveredEdge, setHoveredEdge] = useState<string | null>(null);
   const [laidOut, setLaidOut] = useState<{ view: GraphView; boxes: Map<string, Box> } | null>(null);
   const view = useMemo(() => buildView(graph, collapsed), [graph, collapsed]);
+  const selection = useReaderStore((s) => s.selection);
+  const select = useReaderStore((s) => s.select);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +55,14 @@ function Canvas({ graph, layout = workerLayout }: GraphCanvasProps) {
       cancelled = true;
     };
   }, [layout, view]);
+
+  // Tiling window managers resize the window after first paint; keep the graph in view.
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const refit = () => void fitView({ padding: 0.1 });
+    window.addEventListener("resize", refit);
+    return () => window.removeEventListener("resize", refit);
+  }, [fitView]);
 
   const toggle = useCallback((id: string) => {
     setCollapsed((prev) => {
@@ -80,12 +92,13 @@ function Canvas({ graph, layout = workerLayout }: GraphCanvasProps) {
           ...(v.parentId ? { parentId: v.parentId } : {}),
           draggable: false,
           connectable: false,
+          selected: selection?.kind === "node" && selection.id === v.node.id,
         };
         return v.childCount > 0
           ? { ...base, type: "stage" as const, data: { view: v, onToggle: toggle } }
           : { ...base, type: "method" as const, data: { view: v } };
       });
-  }, [laidOut, toggle]);
+  }, [laidOut, toggle, selection]);
 
   const edges = useMemo(
     (): MethodFlowEdge[] =>
@@ -95,9 +108,10 @@ function Canvas({ graph, layout = workerLayout }: GraphCanvasProps) {
         target: e.target,
         type: "method",
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+        selected: selection?.kind === "edge" && e.edges.some((x) => selection.ids.includes(x.id)),
         data: { view: e, hovered: hoveredEdge === e.id },
       })),
-    [laidOut, hoveredEdge],
+    [laidOut, hoveredEdge, selection],
   );
 
   const setAll = (collapse: boolean) =>
@@ -113,6 +127,11 @@ function Canvas({ graph, layout = workerLayout }: GraphCanvasProps) {
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
+      onNodeClick={(_, n) => select({ kind: "node", id: n.id })}
+      onEdgeClick={(_, e) =>
+        select({ kind: "edge", ids: e.data?.view.edges.map((x) => x.id) ?? [e.id] })
+      }
+      onPaneClick={() => select(null)}
       onEdgeMouseEnter={(_, e) => setHoveredEdge(e.id)}
       onEdgeMouseLeave={() => setHoveredEdge(null)}
       nodesConnectable={false}
