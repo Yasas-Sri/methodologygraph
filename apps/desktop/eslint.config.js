@@ -15,6 +15,22 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      // UI talks to the outside world only through useBackend() (CLAUDE.md rule 10).
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@tauri-apps/api", "@tauri-apps/api/*"],
+              message: "Use useBackend(); only src/lib/backend/tauri/ may import @tauri-apps/api.",
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    files: ["src/lib/backend/tauri/**"],
+    rules: { "no-restricted-imports": "off" },
   },
 );
