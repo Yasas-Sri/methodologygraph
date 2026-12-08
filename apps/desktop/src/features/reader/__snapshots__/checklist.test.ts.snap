@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Copy as Markdown output matches the snapshot 1`] = `
+"## Reproducibility: HyRe: Hybrid Sparse-Dense Retrieval with Listwise Reranking for Open-Domain Question Answering
+
+7 found · 7 partial · 5 not found
+
+| Item | Status | Value | Evidence |
+|---|---|---|---|
+| Datasets | ✓ found | Wikipedia (retrieval corpus); Natural Questions train and test | p. 1, 2 |
+| Dataset splits | ◐ partial | NQ train for training, NQ test for evaluation; a development set is used to tune lambda but its source is not stated | p. 1, 2 |
+| Preprocessing | ✓ found | 100-word passages; min-max score normalization over each retriever's top 1000 | p. 1 |
+| Model architecture | ◐ partial | DPR bi-encoder; listwise cross-encoder on an unnamed 330M encoder; Fusion-in-Decoder reader | p. 1, 2 |
+| Model size | ◐ partial | Reranker 330M parameters; other model sizes not stated | p. 1 |
+| Objective | ◐ partial | Reranker: listwise softmax loss (Eq. 2); dense encoder objective not stated | p. 2 |
+| Optimizer | ✓ found | AdamW for both models | p. 2 |
+| Learning rate | ✓ found | Dense encoder 2e-5; reranker 1e-5 | p. 2 |
+| LR schedule | ◐ partial | Reranker: linear warmup over 1000 steps; schedule after warmup and dense-encoder schedule not stated | p. 2 |
+| Batch size | ◐ partial | Dense encoder 128; reranker not stated | p. 2 |
+| Training steps / epochs | ◐ partial | Dense encoder 40 epochs; reranker not stated | p. 2 |
+| Stopping criterion | ✗ not found |  |  |
+| Random seeds | ✗ not found |  |  |
+| Hardware | ✗ not found |  |  |
+| Training time | ✗ not found |  |  |
+| Evaluation metrics | ✓ found | Recall@20, Recall@100, exact match | p. 2 |
+| Baselines | ✓ found | BM25 alone; DPR alone; pointwise monoBERT on hybrid candidates | p. 2 |
+| Code availability | ✓ found | Code and trained checkpoints released (no link given in the text) | p. 1 |
+| Data availability | ✗ not found |  |  |
+"
+`;
