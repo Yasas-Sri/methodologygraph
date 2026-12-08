@@ -1,0 +1,90 @@
+// The UI's only door to the outside world (docs/architecture.md §8).
+// Components get an implementation through useBackend(); only src/lib/backend/tauri/
+// may import @tauri-apps/api.
+
+import type { Document } from "../types/generated/document";
+import type { Graph } from "../types/generated/graph";
+import type { WorkerMessage } from "../types/generated/worker";
+import type { EditOp } from "./editOps";
+
+export type JobId = string;
+export type Unsubscribe = () => void;
+export type Parser = "docling" | "pymupdf";
+
+/** Library status shown on project cards (ui-spec §1). */
+export type ProjectStatus = "parsing" | "ready" | "extracting" | "extracted";
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  path: string;
+  paperTitle: string | null;
+  status: ProjectStatus;
+  lastOpened: string | null;
+}
+
+/** project.json + normalized document + current graph. Either may be absent before parsing/extraction. */
+export interface OpenProject {
+  project: ProjectSummary;
+  document: Document | null;
+  graph: Graph | null;
+}
+
+/** A validation finding, same shape as the Rust validator's `Issue`. */
+export interface Issue {
+  code: string;
+  message: string;
+  item_id: string | null;
+}
+
+export interface ApplyResult {
+  graph: Graph;
+  warnings: Issue[];
+}
+
+export interface ExtractionOptions {
+  /** Subset of extraction stages to run; all when omitted. */
+  stages?: string[];
+}
+
+/** Progress, result and error events of a job; the job id is the worker request id. */
+export type JobEvent = Exclude<WorkerMessage, { kind: "request" }>;
+
+/** Outcome of promoting a re-extraction over an existing graph (extraction-pipeline.md §8). */
+export interface MergeReport {
+  kept: string[];
+  replaced: string[];
+  removed: string[];
+  added: string[];
+}
+
+/** App settings (architecture.md §12). Holds the *name* of the API-key env var, never a key. */
+export interface Settings {
+  provider: {
+    kind: "openai_compatible";
+    base_url: string;
+    model: string;
+    api_key_env: string | null;
+    temperature: number;
+    max_tokens: number;
+    structured_output: "json_schema" | "json_object" | "none";
+  };
+  parser: Parser;
+  remote_warning_acknowledged: boolean;
+}
+
+export interface Backend {
+  listProjects(): Promise<ProjectSummary[]>;
+  createProject(name: string, pdfPath: string): Promise<ProjectSummary>;
+  openProject(id: string): Promise<OpenProject>;
+  applyEdits(projectId: string, ops: EditOp[]): Promise<ApplyResult>;
+  startParse(projectId: string, parser?: Parser): Promise<JobId>;
+  startExtraction(projectId: string, opts: ExtractionOptions): Promise<JobId>;
+  cancelJob(jobId: JobId): Promise<void>;
+  onJobEvent(cb: (e: JobEvent) => void): Unsubscribe;
+  promoteCandidate(projectId: string, runId: string): Promise<MergeReport>;
+  exportGraph(projectId: string, format: "json" | "mermaid" | "dot"): Promise<string /* path */>;
+  getSettings(): Promise<Settings>;
+  saveSettings(s: Settings): Promise<void>;
+  readPdfBytes(projectId: string): Promise<Uint8Array>;
+}
