@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, test } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import hyre from "../../../../../fixtures/expected-graphs/hyre-sample.graph.json";
 import type { Graph } from "../../lib/types/generated/graph";
 import { installReactFlowMocks } from "../../test/reactFlowMocks";
 import { syncLayout } from "../../test/syncLayout";
 import { GraphCanvas } from "./GraphCanvas";
+import { useReaderStore } from "./readerStore";
 
 const graph = hyre as unknown as Graph;
 const STAGE_NAMES = [
@@ -73,6 +74,76 @@ describe("GraphCanvas", () => {
 
   test("stage names render", async () => {
     render(<GraphCanvas graph={graph} layout={syncLayout} />);
-    for (const name of STAGE_NAMES) expect(await screen.findByText(name)).toBeInTheDocument();
+    await waitFor(() => expect(nodeEl("stage_training")).not.toBeNull());
+    STAGE_NAMES.forEach((name, i) => {
+      const id = [
+        "stage_retrieval",
+        "stage_rerank",
+        "stage_reading",
+        "stage_training",
+        "stage_eval",
+      ][i];
+      expect(nodeEl(id as string)).toHaveTextContent(name);
+    });
+  });
+});
+
+describe("toolbar and shortcuts (P0-10)", () => {
+  beforeEach(() => useReaderStore.setState({ selection: null }));
+
+  test('"Training" hides inference-only nodes', async () => {
+    render(<GraphCanvas graph={graph} layout={syncLayout} />);
+    await waitFor(() => expect(nodeEl("dataset_nq_test")).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Training" }));
+    await waitFor(() => expect(nodeEl("dataset_nq_test")).toBeNull());
+    expect(nodeEl("stage_eval")).toBeNull();
+    expect(nodeEl("stage_training")).not.toBeNull();
+    expect(nodeEl("dataset_wikipedia")).not.toBeNull(); // phase "both"
+  });
+
+  test('searching "tau" finds objective_listwise and expands the Training stage', async () => {
+    render(<GraphCanvas graph={graph} layout={syncLayout} />);
+    await waitFor(() => expect(nodeEl("stage_training")).not.toBeNull());
+    expect(nodeEl("objective_listwise")).toBeNull();
+    const box = screen.getByRole("searchbox", { name: "Search nodes" });
+    fireEvent.change(box, { target: { value: "tau" } });
+    fireEvent.submit(box);
+    await waitFor(() => expect(nodeEl("objective_listwise")).not.toBeNull());
+    expect(screen.getByRole("button", { name: "Collapse Training" })).toBeInTheDocument();
+    expect(useReaderStore.getState().selection).toEqual({ kind: "node", id: "objective_listwise" });
+    expect(screen.getByText("1/1")).toBeInTheDocument();
+  });
+
+  test("keyboard: 2/1 switch phase, E/C expand and collapse the selected stage, arrows follow edges, Esc clears", async () => {
+    render(<GraphCanvas graph={graph} layout={syncLayout} />);
+    await waitFor(() => expect(nodeEl("dataset_nq_test")).not.toBeNull());
+    fireEvent.keyDown(window, { key: "2" });
+    await waitFor(() => expect(nodeEl("dataset_nq_test")).toBeNull());
+    fireEvent.keyDown(window, { key: "1" });
+    await waitFor(() => expect(nodeEl("dataset_nq_test")).not.toBeNull());
+
+    act(() => useReaderStore.getState().select({ kind: "node", id: "stage_training" }));
+    fireEvent.keyDown(window, { key: "e" });
+    await waitFor(() => expect(nodeEl("objective_listwise")).not.toBeNull());
+    fireEvent.keyDown(window, { key: "c" });
+    await waitFor(() => expect(nodeEl("objective_listwise")).toBeNull());
+
+    act(() => useReaderStore.getState().select({ kind: "node", id: "dataset_wikipedia" }));
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(useReaderStore.getState().selection).toEqual({ kind: "node", id: "prep_passage_split" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(useReaderStore.getState().selection).toEqual({ kind: "node", id: "dataset_wikipedia" });
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(useReaderStore.getState().selection).toBeNull();
+  });
+
+  test("D dims reused nodes", async () => {
+    render(<GraphCanvas graph={graph} layout={syncLayout} />);
+    await waitFor(() => expect(nodeEl("dataset_wikipedia")).not.toBeNull());
+    const reused = graph.nodes.find((n) => n.contribution === "reused" && !n.parent_id);
+    if (!reused) throw new Error("fixture needs a top-level reused node");
+    fireEvent.keyDown(window, { key: "d" });
+    await waitFor(() => expect(nodeEl(reused.id)).toHaveClass("opacity-35"));
   });
 });

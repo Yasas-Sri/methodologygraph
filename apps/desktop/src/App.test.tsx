@@ -3,6 +3,7 @@ import { beforeAll, expect, test, vi } from "vitest";
 import App from "./App";
 import { BackendProvider } from "./lib/backend/BackendProvider";
 import { MockBackend } from "./lib/backend/mock/MockBackend";
+import { useReaderStore } from "./features/reader/readerStore";
 import { installReactFlowMocks } from "./test/reactFlowMocks";
 import { syncLayout } from "./test/syncLayout";
 
@@ -40,4 +41,30 @@ test("clicking a node shows it in the inspector", async () => {
       "Passage splitting",
     ),
   );
+});
+
+test("Reproducibility, Notation and Outline tabs", async () => {
+  render(
+    <BackendProvider backend={new MockBackend()}>
+      <App layout={syncLayout} />
+    </BackendProvider>,
+  );
+  fireEvent.click(await screen.findByRole("tab", { name: "Reproducibility" }));
+  expect(screen.getByTestId("checklist-summary")).toHaveTextContent(
+    "7 found · 7 partial · 5 not found",
+  );
+  const panel = screen.getByRole("tabpanel");
+  const rows = () => within(panel).getAllByRole("row").length - 1;
+  expect(rows()).toBe(19);
+  fireEvent.click(screen.getByLabelText("Show only gaps"));
+  expect(rows()).toBe(12);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Notation" }));
+  expect(screen.getAllByTestId("notation-entry").length).toBeGreaterThan(3);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Outline" }));
+  const outline = screen.getByRole("navigation", { name: "Outline" });
+  fireEvent.click(within(outline).getByRole("button", { name: /Hybrid First-Stage Retrieval/ }));
+  expect(useReaderStore.getState().pdfJump?.page).toBe(1);
+  expect(within(outline).getAllByText("method").length).toBeGreaterThan(0);
 });

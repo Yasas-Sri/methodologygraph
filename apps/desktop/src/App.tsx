@@ -2,16 +2,23 @@ import { useEffect, useState } from "react";
 import { PdfViewer } from "./features/pdf/PdfViewer";
 import { GraphCanvas } from "./features/reader/GraphCanvas";
 import { Inspector } from "./features/reader/Inspector";
+import { NotationTab } from "./features/reader/NotationTab";
+import { OutlineTab } from "./features/reader/OutlineTab";
+import { ReproducibilityTab } from "./features/reader/ReproducibilityTab";
 import type { LayoutFn } from "./features/reader/layout";
 import { useReaderStore } from "./features/reader/readerStore";
 import type { OpenProject } from "./lib/backend/Backend";
 import { useBackend } from "./lib/backend/backendContext";
+
+const TABS = ["Graph", "Reproducibility", "Notation", "Outline"] as const;
+type Tab = (typeof TABS)[number];
 
 // Until the library screen (P1-04), the app opens the first project the backend lists.
 export default function App({ layout }: { layout?: LayoutFn }) {
   const backend = useBackend();
   const [project, setProject] = useState<OpenProject | null>(null);
   const [pdf, setPdf] = useState<Uint8Array | null>(null);
+  const [tab, setTab] = useState<Tab>("Graph");
   const [error, setError] = useState<string | null>(null);
   const selection = useReaderStore((s) => s.selection);
 
@@ -37,8 +44,30 @@ export default function App({ layout }: { layout?: LayoutFn }) {
       {error && <p className="p-4 text-red-700">{error}</p>}
       {project?.graph && (
         <div className="flex min-h-0 flex-1">
-          <main className="min-w-0 flex-1">
-            <GraphCanvas graph={project.graph} layout={layout} />
+          <main className="flex min-w-0 flex-1 flex-col">
+            <div role="tablist" className="flex gap-1 border-b bg-white px-2 text-sm">
+              {TABS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  className={`border-b-2 px-3 py-1.5 ${tab === t ? "border-neutral-900 font-medium" : "border-transparent text-neutral-600"}`}
+                  onClick={() => setTab(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" aria-label={tab} className="min-h-0 flex-1">
+              {/* The canvas stays mounted so expand state and viewport survive tab switches. */}
+              <div className={tab === "Graph" ? "h-full" : "hidden"}>
+                <GraphCanvas graph={project.graph} layout={layout} active={tab === "Graph"} />
+              </div>
+              {tab === "Reproducibility" && <ReproducibilityTab graph={project.graph} />}
+              {tab === "Notation" && <NotationTab graph={project.graph} />}
+              {tab === "Outline" && <OutlineTab document={project.document} />}
+            </div>
           </main>
           {/* ui-spec §2: PDF on top, inspector below. */}
           <div className="flex w-[min(42rem,45%)] shrink-0 flex-col border-l">
