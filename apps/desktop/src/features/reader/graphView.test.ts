@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import hyre from "../../../../../fixtures/expected-graphs/hyre-sample.graph.json";
 import type { Graph } from "../../lib/types/generated/graph";
 import { applyEditOps } from "../../lib/backend/editOps";
-import { buildView, initialCollapsed } from "./graphView";
+import { ancestorIds, buildView, initialCollapsed, searchNodes } from "./graphView";
 
 const graph = hyre as unknown as Graph;
 const STAGES = ["stage_retrieval", "stage_rerank", "stage_reading", "stage_training", "stage_eval"];
@@ -96,5 +96,35 @@ describe("buildView", () => {
     const view = buildView(g, new Set());
     expect(view.nodes.find((v) => v.node.id === "comp_bm25")?.unsupported).toBe(true);
     expect(view.nodes.find((v) => v.node.id === "comp_dense_encoder")?.unsupported).toBe(false);
+  });
+});
+
+describe("toolbar filters and search (P0-10)", () => {
+  const expanded = new Set<string>();
+
+  test("Training filter hides inference-only nodes in HyRe", () => {
+    const { nodes, edges } = buildView(graph, expanded, { phase: "training" });
+    const ids = new Set(nodes.map((v) => v.node.id));
+    for (const n of graph.nodes) {
+      if (n.type === "stage") continue;
+      expect(ids.has(n.id), n.id).toBe(n.phase !== "inference");
+    }
+    // Stages stay only as containers of shown nodes.
+    expect(ids.has("stage_training")).toBe(true);
+    expect(ids.has("stage_eval")).toBe(false);
+    expect(edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true);
+  });
+
+  test("Inference filter hides training-only nodes", () => {
+    const ids = buildView(graph, expanded, { phase: "inference" }).nodes.map((v) => v.node.id);
+    expect(ids).not.toContain("optimizer_adamw");
+    expect(ids).toContain("comp_bm25");
+  });
+
+  test('searching "tau" finds objective_listwise; ancestors give the stage to expand', () => {
+    expect(searchNodes(graph, "tau")).toEqual(["objective_listwise"]);
+    expect(ancestorIds(graph, "objective_listwise")).toEqual(["stage_training"]);
+    expect(searchNodes(graph, "BM25")).toContain("comp_bm25");
+    expect(searchNodes(graph, "  ")).toEqual([]);
   });
 });

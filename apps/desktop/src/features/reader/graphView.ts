@@ -34,9 +34,13 @@ export interface GraphView {
   edges: ViewEdge[];
 }
 
+export type PhaseFilter = "all" | "training" | "inference";
+
 export interface ViewOptions {
   /** Show related_to / derived_from edges (ui-spec §3.2; default off). */
   showAuxiliary?: boolean;
+  /** ui-spec §3.3: hide nodes of the other phase; `both` always shows. A stage stays while it holds a shown node. */
+  phase?: PhaseFilter;
 }
 
 const AUXILIARY: ReadonlySet<EdgeType> = new Set(["related_to", "derived_from"]);
@@ -71,10 +75,19 @@ export function buildView(
     return chain; // nearest first
   };
 
+  const phase = opts.phase ?? "all";
+  const shown = new Set<string>();
+  for (const n of live) {
+    if (phase !== "all" && n.phase !== phase && n.phase !== "both") continue;
+    shown.add(n.id);
+    for (const a of ancestors(n)) shown.add(a.id);
+  }
+
   // A node is represented by its outermost collapsed ancestor, else by itself.
-  // `undefined` means hidden (a rejected ancestor).
+  // `undefined` means hidden (a rejected ancestor, or filtered out by phase).
   const rep = new Map<string, string>();
   for (const n of live) {
+    if (!shown.has(n.id)) continue;
     const chain = ancestors(n);
     if (n.parent_id && chain.length === 0) continue; // parent rejected or missing
     const outerCollapsed = [...chain].reverse().find((a) => collapsed.has(a.id));
@@ -129,4 +142,35 @@ export function buildView(
   });
 
   return { nodes, edges };
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[\\{}^_]/g, "");
+
+/** ui-spec §3.3 search: name, aliases, attribute keys and notation symbols, case-insensitive (`tau` finds `\\tau`). */
+export function searchNodes(graph: Graph, query: string): string[] {
+  const q = norm(query.trim());
+  if (!q) return [];
+  return graph.nodes
+    .filter((n) => n.review_status !== "rejected")
+    .filter((n) =>
+      [
+        n.name,
+        ...(n.aliases ?? []),
+        ...n.attributes.map((a) => a.key),
+        ...n.notation.map((s) => s.symbol),
+      ].some((f) => norm(f).includes(q)),
+    )
+    .map((n) => n.id);
+}
+
+/** Every ancestor id of a node, nearest first. */
+export function ancestorIds(graph: Graph, id: string): string[] {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const out: string[] = [];
+  let cur = byId.get(id)?.parent_id;
+  while (cur && !out.includes(cur)) {
+    out.push(cur);
+    cur = byId.get(cur)?.parent_id;
+  }
+  return out;
 }
