@@ -13,9 +13,12 @@ interface ReaderState {
   /** Bumped on every focus request, so clicking the same card again re-scrolls. */
   focusSeq: number;
   located: Located | null;
+  /** Outline click: scroll the PDF to a page and y (points from the top). `seq` re-triggers. */
+  pdfJump: { page: number; y: number; seq: number } | null;
   select: (selection: Selection) => void;
   focusEvidence: (id: string) => void;
   setLocated: (located: Located) => void;
+  jumpTo: (page: number, y: number) => void;
 }
 
 export const useReaderStore = create<ReaderState>((set) => ({
@@ -27,6 +30,8 @@ export const useReaderStore = create<ReaderState>((set) => ({
   focusEvidence: (id) =>
     set((s) => ({ focusedEvidenceId: id, focusSeq: s.focusSeq + 1, located: null })),
   setLocated: (located) => set({ located }),
+  pdfJump: null,
+  jumpTo: (page, y) => set((s) => ({ pdfJump: { page, y, seq: (s.pdfJump?.seq ?? 0) + 1 } })),
 }));
 
 /** What owns a piece of evidence: the first node citing it (directly, via an attribute or notation), else its edges. */

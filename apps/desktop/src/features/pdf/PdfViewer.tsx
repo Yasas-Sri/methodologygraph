@@ -23,7 +23,7 @@ export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph })
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const runsCache = useRef(new Map<number, Promise<TextRun[]>>());
   const scroller = useRef<HTMLDivElement>(null);
-  const { focusedEvidenceId, focusSeq, setLocated, select } = useReaderStore();
+  const { focusedEvidenceId, focusSeq, setLocated, select, pdfJump } = useReaderStore();
   const scale = ZOOMS[zoom] ?? 1;
 
   useEffect(() => {
@@ -85,6 +85,17 @@ export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph })
       ) ?? scroller.current?.querySelector<HTMLElement>(`[data-page="${highlight.page}"]`);
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [highlight, focusSeq]);
+
+  // Outline clicks.
+  useEffect(() => {
+    const box = scroller.current;
+    const pageEl = box?.querySelector<HTMLElement>(`[data-page="${pdfJump?.page}"]`);
+    if (!box || !pageEl || !pdfJump) return;
+    box.scrollTo({
+      top: pageEl.offsetTop - box.offsetTop + pdfJump.y * scale - 12,
+      behavior: "smooth",
+    });
+  }, [pdfJump, scale]);
 
   if (error) return <p className="p-4 text-sm text-red-700">Could not open the PDF: {error}</p>;
   if (!doc) return <p className="p-4 text-sm text-neutral-500">Loading PDF…</p>;
