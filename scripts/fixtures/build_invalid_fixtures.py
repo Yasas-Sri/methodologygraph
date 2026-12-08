@@ -1,7 +1,7 @@
 """Generate one invalid graph per semantic rule from the valid HyRe graph.
 
 Each file tests/fixtures/invalid/<CODE>.graph.json must make the validator
-report <CODE>. Both the Python reference and the Rust validator are tested
+report <CODE>: V-codes as errors, W-codes as warnings (W files have no errors). Both the Python reference and the Rust validator are tested
 against this directory. Usage: python scripts/fixtures/build_invalid_fixtures.py
 """
 import copy
@@ -21,7 +21,10 @@ OUT = ROOT / "tests/fixtures/invalid"
 def mut(code, fn, use_doc=False):
     g = copy.deepcopy(base)
     fn(g)
-    errs, _ = semantic_check(g, doc if use_doc else None)
+    errs, warns = semantic_check(g, doc if use_doc else None)
+    if code.startswith("W"):
+        assert not errs, (code, errs)
+        errs = warns
     assert any(e.startswith(code) for e in errs), (code, errs)
     (OUT / f"{code}.graph.json").write_text(json.dumps(g, indent=2) + "\n")
     print(code, "ok")
@@ -51,3 +54,23 @@ mut("V013", lambda g: ev(g, "ev_01").update(block_id="b_missing"), use_doc=True)
 mut("V014", lambda g: g["paper"].update(source_sha256="f" * 64), use_doc=True)
 mut("V015", lambda g: g["reproducibility"][0]["node_ids"].append("ghost_node"))
 mut("V016", lambda g: ev(g, "ev_01").update(char_start=0, char_end=20), use_doc=True)
+
+
+def w001(g):
+    iso = copy.deepcopy(n(g, "dataset_nq_test"))
+    iso.update(id="dataset_isolated", name="Isolated dataset")
+    g["nodes"].append(iso)
+mut("W001", w001)
+mut("W002", lambda g: e(g, "e_01").update(provenance="inferred", evidence_ids=[]))
+def w003(g):
+    back = copy.deepcopy(e(g, "e_01"))
+    back.update(id="e_back", source=back["target"], target=back["source"])
+    g["edges"].append(back)
+mut("W003", w003)
+mut("W004", lambda g: n(g, "comp_faiss_index").update(name=n(g, "comp_bm25")["name"]))
+def w005(g):
+    up = copy.deepcopy(e(g, "e_01"))
+    up.update(id="e_to_parent", source="comp_bm25", target="stage_retrieval")
+    g["edges"].append(up)
+mut("W005", w005)
+mut("W006", lambda g: g["layout"]["positions"].update(ghost_node={"x": 0, "y": 0}))

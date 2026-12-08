@@ -41,8 +41,9 @@ def test_hyre_fixture_is_clean() -> None:
     assert checker.semantic_check(graph, doc) == ([], [])
 
 
-def test_invalid_fixtures_exist() -> None:
-    assert len(INVALID) == 16
+def test_every_rule_has_a_fixture() -> None:
+    codes = [p.name.split(".")[0] for p in INVALID]
+    assert codes == [f"V{i:03}" for i in range(1, 17)] + [f"W{i:03}" for i in range(1, 7)]
 
 
 @pytest.mark.parametrize("path", INVALID, ids=lambda p: p.name.split(".")[0])
@@ -50,5 +51,8 @@ def test_invalid_fixture_reports_its_code(path: Path) -> None:
     code = path.name.split(".")[0]
     graph = json.loads(path.read_text())
     assert checker.schema_errors(graph, "graph.schema.json") == []
-    errors, _ = checker.semantic_check(graph, doc)
+    errors, warnings = checker.semantic_check(graph, doc)
+    if code.startswith("W"):
+        assert errors == []
+        errors = warnings
     assert any(e.startswith(code) for e in errors), errors
