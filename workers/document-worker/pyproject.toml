@@ -1,0 +1,32 @@
+[project]
+name = "methodgraph-worker"
+version = "0.1.0"
+description = "MethodGraph document worker: parsing and extraction"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+methodgraph-worker = "methodgraph_worker.__main__:main"
+
+[dependency-groups]
+dev = ["jsonschema", "pyright", "pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.12.16,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "basic"
+pythonVersion = "3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long-running tests (parsers, models)"]
