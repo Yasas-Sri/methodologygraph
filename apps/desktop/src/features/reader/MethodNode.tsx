@@ -1,0 +1,26 @@
+import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
+import { nodeChrome, TYPE_ICON } from "./encoding";
+import type { ViewNode } from "./graphView";
+import { NodeBadges } from "./NodeBadges";
+
+export type MethodNodeData = { view: ViewNode };
+export type MethodFlowNode = Node<MethodNodeData, "method">;
+
+const HANDLE = "!size-1 !min-w-0 !border-0 !bg-transparent";
+
+export function MethodNode({ data }: NodeProps<MethodFlowNode>) {
+  const { node } = data.view;
+  const Icon = TYPE_ICON[node.type];
+  return (
+    <div
+      className={`flex h-full w-full items-center gap-2 px-3 text-sm shadow-sm ${nodeChrome(node)}`}
+      title={`${node.name} · ${node.type}${node.provenance === "inferred" ? " · inferred" : ""}`}
+    >
+      <Handle type="target" position={Position.Left} className={HANDLE} isConnectable={false} />
+      <Icon className="size-4 shrink-0" aria-label={node.type} />
+      <span className="line-clamp-2 min-w-0 flex-1 leading-tight">{node.name}</span>
+      <NodeBadges view={data.view} />
+      <Handle type="source" position={Position.Right} className={HANDLE} isConnectable={false} />
+    </div>
+  );
+}

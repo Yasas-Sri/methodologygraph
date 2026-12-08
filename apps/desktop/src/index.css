@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+/* Expand/collapse re-layout animates node movement (ui-spec §3.1, <= 300 ms). */
+.mg-canvas .react-flow__node {
+  transition:
+    transform 250ms ease,
+    width 250ms ease,
+    height 250ms ease;
+}
