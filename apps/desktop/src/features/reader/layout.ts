@@ -2,7 +2,8 @@
 // parent container, which is what React Flow expects for nodes with a parentId.
 
 import type { ELK, ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
-import type { GraphView } from "./graphView";
+import { EDGE_TAG } from "./encoding";
+import type { GraphView, ViewEdge } from "./graphView";
 
 export interface Box {
   x: number;
@@ -10,7 +11,40 @@ export interface Box {
   width: number;
   height: number;
 }
-export type LayoutFn = (view: GraphView) => Promise<Map<string, Box>>;
+export interface Point {
+  x: number;
+  y: number;
+}
+/** ELK's route for an edge and where its label goes, in absolute (flow) coordinates. */
+export interface EdgeRoute {
+  points: Point[];
+  label: Box | null;
+}
+export interface Layout {
+  /** Node boxes, relative to their parent container (as React Flow expects). */
+  boxes: Map<string, Box>;
+  edges: Map<string, EdgeRoute>;
+}
+export type LayoutFn = (view: GraphView) => Promise<Layout>;
+
+/** The longest text an edge label can show (data_flow labels appear on hover/zoom). */
+export function edgeLabelText(e: ViewEdge): string {
+  return e.type === "data_flow" ? e.labels.join(" · ") : EDGE_TAG[e.type];
+}
+
+// 11px label font; generous so real text never outgrows the space ELK reserves.
+const CHAR_WIDTH = 6.8;
+const LABEL_HEIGHT = 18;
+const COUNT_BADGE_WIDTH = 28;
+
+export function edgeLabelSize(e: ViewEdge): { width: number; height: number } | null {
+  const text = edgeLabelText(e);
+  if (!text && e.count < 2) return null;
+  return {
+    width: text.length * CHAR_WIDTH + 10 + (e.count > 1 ? COUNT_BADGE_WIDTH : 0),
+    height: LABEL_HEIGHT,
+  };
+}
 
 export const LEAF_SIZE = { width: 200, height: 64 };
 export const COLLAPSED_STAGE_SIZE = { width: 270, height: 84 };
@@ -20,6 +54,11 @@ const ROOT_OPTIONS = {
   "elk.hierarchyHandling": "INCLUDE_CHILDREN",
   "elk.layered.spacing.nodeNodeBetweenLayers": "64",
   "elk.spacing.nodeNode": "28",
+  // Labels get their own space in the layered layout, so they never sit under a node.
+  "elk.edgeLabels.placement": "CENTER",
+  "elk.spacing.edgeLabel": "4",
+  // Edge routes in absolute coordinates; node positions stay parent-relative.
+  "elk.json.edgeCoords": "ROOT",
 };
 const CONTAINER_OPTIONS = { "elk.padding": "[top=48,left=16,bottom=16,right=16]" };
 
@@ -40,11 +79,15 @@ export function toElkGraph(view: GraphView): ElkNode {
     const parent = (v.parentId && elkNodes.get(v.parentId)) || root;
     parent.children?.push(elkNodes.get(v.node.id) as ElkNode);
   }
-  root.edges = view.edges.map((e): ElkExtendedEdge => ({
-    id: e.id,
-    sources: [e.source],
-    targets: [e.target],
-  }));
+  root.edges = view.edges.map((e): ElkExtendedEdge => {
+    const size = edgeLabelSize(e);
+    return {
+      id: e.id,
+      sources: [e.source],
+      targets: [e.target],
+      ...(size ? { labels: [{ id: `${e.id}__label`, text: edgeLabelText(e), ...size }] } : {}),
+    };
+  });
   return root;
 }
 
@@ -52,13 +95,25 @@ export function makeLayout(getElk: () => ELK): LayoutFn {
   return async (view) => {
     const result = await getElk().layout(toElkGraph(view));
     const boxes = new Map<string, Box>();
+    const edges = new Map<string, EdgeRoute>();
     const walk = (n: ElkNode) => {
+      for (const e of n.edges ?? []) {
+        const s = e.sections?.[0];
+        const l = e.labels?.[0];
+        if (!s) continue;
+        edges.set(e.id, {
+          points: [s.startPoint, ...(s.bendPoints ?? []), s.endPoint],
+          label: l
+            ? { x: l.x ?? 0, y: l.y ?? 0, width: l.width ?? 0, height: l.height ?? 0 }
+            : null,
+        });
+      }
       for (const c of n.children ?? []) {
         boxes.set(c.id, { x: c.x ?? 0, y: c.y ?? 0, width: c.width ?? 0, height: c.height ?? 0 });
         walk(c);
       }
     };
     walk(result);
-    return boxes;
+    return { boxes, edges };
   };
 }

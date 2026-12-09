@@ -8,8 +8,9 @@ import {
 } from "@xyflow/react";
 import { EDGE_TAG } from "./encoding";
 import type { ViewEdge } from "./graphView";
+import type { EdgeRoute } from "./layout";
 
-export type MethodEdgeData = { view: ViewEdge; hovered: boolean };
+export type MethodEdgeData = { view: ViewEdge; hovered: boolean; route?: EdgeRoute };
 export type MethodFlowEdge = Edge<MethodEdgeData, "method">;
 
 /**
@@ -19,9 +20,15 @@ export type MethodFlowEdge = Edge<MethodEdgeData, "method">;
 export function MethodEdge(props: EdgeProps<MethodFlowEdge>) {
   const { id, data, markerEnd, selected } = props;
   const { zoom } = useViewport();
-  const [path, labelX, labelY] = getBezierPath(props);
+  const [bezier, midX, midY] = getBezierPath(props);
   if (!data) return null;
-  const { view, hovered } = data;
+  const { view, hovered, route } = data;
+  // ELK's route and label slot keep labels clear of nodes; bezier is only a fallback.
+  const path = route
+    ? route.points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ")
+    : bezier;
+  const labelX = route?.label ? route.label.x + route.label.width / 2 : midX;
+  const labelY = route?.label ? route.label.y + route.label.height / 2 : midY;
   const dataFlow = view.type === "data_flow";
 
   const text = dataFlow
@@ -49,7 +56,7 @@ export function MethodEdge(props: EdgeProps<MethodFlowEdge>) {
       {(text || view.count > 1) && (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan pointer-events-auto absolute flex items-center gap-1 rounded bg-white/90 px-1 text-[11px] text-neutral-700"
+            className="nodrag nopan pointer-events-auto absolute z-10 flex items-center gap-1 rounded bg-white/90 px-1 text-[11px] whitespace-nowrap text-neutral-700"
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
             title={tooltip}
             data-testid={`edge-label-${id}`}

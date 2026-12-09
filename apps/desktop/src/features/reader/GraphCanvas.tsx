@@ -4,6 +4,7 @@ import {
   Controls,
   MarkerType,
   MiniMap,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -19,8 +20,9 @@ import {
   type PhaseFilter,
   searchNodes,
 } from "./graphView";
-import type { Box, LayoutFn } from "./layout";
+import type { Layout, LayoutFn } from "./layout";
 import { MethodEdge, type MethodFlowEdge } from "./MethodEdge";
+import { Legend } from "./Legend";
 import { MethodNode, type MethodFlowNode } from "./MethodNode";
 import { useReaderStore } from "./readerStore";
 import { StageNode, type StageFlowNode } from "./StageNode";
@@ -57,7 +59,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
 function Canvas({ graph, layout = workerLayout, active = true }: GraphCanvasProps) {
   const [collapsed, setCollapsed] = useState(() => initialCollapsed(graph));
   const [hoveredEdge, setHoveredEdge] = useState<string | null>(null);
-  const [laidOut, setLaidOut] = useState<{ view: GraphView; boxes: Map<string, Box> } | null>(null);
+  const [laidOut, setLaidOut] = useState<({ view: GraphView } & Layout) | null>(null);
   const [phase, setPhase] = useState<PhaseFilter>("all");
   const [dimReused, setDimReused] = useState(false);
   const [showAuxiliary, setShowAuxiliary] = useState(false);
@@ -78,8 +80,8 @@ function Canvas({ graph, layout = workerLayout, active = true }: GraphCanvasProp
   useEffect(() => {
     let cancelled = false;
     layout(view).then(
-      (boxes) => {
-        if (!cancelled) setLaidOut({ view, boxes });
+      (result) => {
+        if (!cancelled) setLaidOut({ view, ...result });
       },
       (err: unknown) => console.error("graph layout failed", err),
     );
@@ -225,7 +227,7 @@ function Canvas({ graph, layout = workerLayout, active = true }: GraphCanvasProp
         type: "method",
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         selected: selection?.kind === "edge" && e.edges.some((x) => selection.ids.includes(x.id)),
-        data: { view: e, hovered: hoveredEdge === e.id },
+        data: { view: e, hovered: hoveredEdge === e.id, route: laidOut?.edges.get(e.id) },
       })),
     [laidOut, hoveredEdge, selection],
   );
@@ -349,6 +351,9 @@ function Canvas({ graph, layout = workerLayout, active = true }: GraphCanvasProp
           <Background />
           <Controls showInteractive={false} />
           {showMinimap && <MiniMap pannable zoomable />}
+          <Panel position="top-right">
+            <Legend />
+          </Panel>
         </ReactFlow>
       </div>
     </div>
