@@ -1,0 +1,105 @@
+// Backend over Tauri commands (src-tauri/src/commands). The only module allowed to import
+// @tauri-apps/api (CLAUDE.md rule 10).
+
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import type {
+  ApplyResult,
+  Backend,
+  JobId,
+  MergeReport,
+  OpenProject,
+  ProjectSummary,
+  Settings,
+} from "../Backend";
+import type { EditOp } from "../editOps";
+
+export { isTauri };
+
+/** A failed command: same shape as `CommandError` in Rust. */
+export class BackendError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "BackendError";
+  }
+}
+
+function toBackendError(e: unknown): BackendError {
+  if (typeof e === "object" && e !== null && "code" in e && "message" in e) {
+    return new BackendError(String(e.code), String(e.message));
+  }
+  return new BackendError("internal", String(e));
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+function notYet(what: string): never {
+  throw new BackendError("not_implemented", `${what} is not available yet`);
+}
+
+export class TauriBackend implements Backend {
+  listProjects(): Promise<ProjectSummary[]> {
+    return call("list_projects");
+  }
+
+  createProject(name: string, pdfPath: string): Promise<ProjectSummary> {
+    return call("create_project", { name, pdfPath });
+  }
+
+  openProject(id: string): Promise<OpenProject> {
+    return call("open_project", { id });
+  }
+
+  applyEdits(projectId: string, ops: EditOp[]): Promise<ApplyResult> {
+    return call("apply_edits", { projectId, ops });
+  }
+
+  closeProject(projectId: string): Promise<void> {
+    return call("close_project", { projectId });
+  }
+
+  async readPdfBytes(projectId: string): Promise<Uint8Array> {
+    return new Uint8Array(await call<ArrayBuffer>("read_pdf_bytes", { projectId }));
+  }
+
+  // The rest arrive with their tasks (parsing P1-07, extraction P3, settings P1-05, export P4).
+  async startParse(): Promise<JobId> {
+    return notYet("Parsing");
+  }
+
+  async startExtraction(): Promise<JobId> {
+    return notYet("Extraction");
+  }
+
+  async cancelJob(): Promise<void> {
+    return notYet("Cancelling jobs");
+  }
+
+  onJobEvent() {
+    return () => {};
+  }
+
+  async promoteCandidate(): Promise<MergeReport> {
+    return notYet("Promoting candidates");
+  }
+
+  async exportGraph(): Promise<string> {
+    return notYet("Export");
+  }
+
+  async getSettings(): Promise<Settings> {
+    return notYet("Settings");
+  }
+
+  async saveSettings(): Promise<void> {
+    return notYet("Settings");
+  }
+}

@@ -78,6 +78,8 @@ export interface Backend {
   createProject(name: string, pdfPath: string): Promise<ProjectSummary>;
   openProject(id: string): Promise<OpenProject>;
   applyEdits(projectId: string, ops: EditOp[]): Promise<ApplyResult>;
+  /** Write the pending revision and release the project's graph (leaving the workspace). */
+  closeProject(projectId: string): Promise<void>;
   startParse(projectId: string, parser?: Parser): Promise<JobId>;
   startExtraction(projectId: string, opts: ExtractionOptions): Promise<JobId>;
   cancelJob(jobId: JobId): Promise<void>;

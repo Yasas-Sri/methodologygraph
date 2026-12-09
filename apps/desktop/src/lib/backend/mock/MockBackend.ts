@@ -121,6 +121,8 @@ export class MockBackend implements Backend {
     return { graph: structuredClone(graph), warnings: [] };
   }
 
+  async closeProject(): Promise<void> {}
+
   async startParse(): Promise<JobId> {
     return unsupported("parsing");
   }
