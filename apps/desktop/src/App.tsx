@@ -13,7 +13,7 @@ import { useBackend } from "./lib/backend/backendContext";
 const TABS = ["Graph", "Reproducibility", "Notation", "Outline"] as const;
 type Tab = (typeof TABS)[number];
 
-// Until the library screen (P1-04), the app opens the first project the backend lists.
+// Until the library screen (P1-04), the app opens `?project=<id>` or else the first project listed.
 export default function App({ layout }: { layout?: LayoutFn }) {
   const backend = useBackend();
   const [project, setProject] = useState<OpenProject | null>(null);
@@ -25,10 +25,13 @@ export default function App({ layout }: { layout?: LayoutFn }) {
   useEffect(() => {
     backend
       .listProjects()
-      .then(async ([first]) => {
-        if (!first) return;
-        setProject(await backend.openProject(first.id));
-        setPdf(await backend.readPdfBytes(first.id));
+      .then(async (projects) => {
+        // `?project=<id>` picks a project (reader pilot: open either sample paper).
+        const wanted = new URLSearchParams(window.location.search).get("project");
+        const chosen = projects.find((p) => p.id === wanted) ?? projects[0];
+        if (!chosen) return;
+        setProject(await backend.openProject(chosen.id));
+        setPdf(await backend.readPdfBytes(chosen.id));
       })
       .catch((e: unknown) => setError(String(e)));
   }, [backend]);

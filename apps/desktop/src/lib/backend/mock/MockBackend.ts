@@ -1,8 +1,11 @@
-// In-memory Backend serving the HyRe fixture. Used by tests and `pnpm dev:mock`.
+// In-memory Backend serving the sample fixtures (HyRe first). Used by tests and `pnpm dev:mock`.
 
 import hyreGraph from "../../../../../../fixtures/expected-graphs/hyre-sample.graph.json";
+import kestrelGraph from "../../../../../../fixtures/expected-graphs/kestrel-sample.graph.json";
 import hyreDocument from "../../../../../../fixtures/papers/hyre-sample/normalized-document.json";
 import hyrePdf from "../../../../../../fixtures/papers/hyre-sample/paper.pdf?inline";
+import kestrelDocument from "../../../../../../fixtures/papers/kestrel-sample/normalized-document.json";
+import kestrelPdf from "../../../../../../fixtures/papers/kestrel-sample/paper.pdf?inline";
 import type { Document } from "../../types/generated/document";
 import type { Graph } from "../../types/generated/graph";
 import type {
@@ -17,10 +20,36 @@ import type {
 import { applyEditOps, type EditOp } from "../editOps";
 
 export const HYRE_PROJECT_ID = "hyre_sample";
+export const KESTREL_PROJECT_ID = "kestrel_sample";
+
+interface Fixture {
+  name: string;
+  graph: Graph;
+  document: Document;
+  pdf: string;
+}
 
 // JSON imports widen string literals; the fixtures are schema-validated by the Python and Rust suites.
-const fixtureGraph = hyreGraph as unknown as Graph;
-const fixtureDocument = hyreDocument as unknown as Document;
+const FIXTURES = new Map<string, Fixture>([
+  [
+    HYRE_PROJECT_ID,
+    {
+      name: "HyRe sample",
+      graph: hyreGraph as unknown as Graph,
+      document: hyreDocument as unknown as Document,
+      pdf: hyrePdf,
+    },
+  ],
+  [
+    KESTREL_PROJECT_ID,
+    {
+      name: "Kestrel sample",
+      graph: kestrelGraph as unknown as Graph,
+      document: kestrelDocument as unknown as Document,
+      pdf: kestrelPdf,
+    },
+  ],
+]);
 
 const DEFAULT_SETTINGS: Settings = {
   provider: {
@@ -46,26 +75,32 @@ function unsupported(what: string): never {
 }
 
 export class MockBackend implements Backend {
-  private graph: Graph = structuredClone(fixtureGraph);
+  private graphs = new Map([...FIXTURES].map(([id, f]) => [id, structuredClone(f.graph)]));
   private settings: Settings = structuredClone(DEFAULT_SETTINGS);
 
-  private summary(): ProjectSummary {
+  private fixture(id: string): Fixture {
+    const f = FIXTURES.get(id);
+    if (!f) throw new Error(`unknown project '${id}'`);
+    return f;
+  }
+
+  private checkId(id: string): void {
+    this.fixture(id);
+  }
+
+  private summary(id: string): ProjectSummary {
     return {
-      id: HYRE_PROJECT_ID,
-      name: "HyRe sample",
-      path: `/mock/${HYRE_PROJECT_ID}`,
-      paperTitle: fixtureGraph.paper.title,
+      id,
+      name: this.fixture(id).name,
+      path: `/mock/${id}`,
+      paperTitle: this.fixture(id).graph.paper.title,
       status: "extracted",
       lastOpened: null,
     };
   }
 
-  private checkId(id: string): void {
-    if (id !== HYRE_PROJECT_ID) throw new Error(`unknown project '${id}'`);
-  }
-
   async listProjects(): Promise<ProjectSummary[]> {
-    return [this.summary()];
+    return [...FIXTURES.keys()].map((id) => this.summary(id));
   }
 
   async createProject(): Promise<ProjectSummary> {
@@ -73,18 +108,17 @@ export class MockBackend implements Backend {
   }
 
   async openProject(id: string): Promise<OpenProject> {
-    this.checkId(id);
     return {
-      project: this.summary(),
-      document: structuredClone(fixtureDocument),
-      graph: structuredClone(this.graph),
+      project: this.summary(id),
+      document: structuredClone(this.fixture(id).document),
+      graph: structuredClone(this.graphs.get(id) ?? null),
     };
   }
 
   async applyEdits(projectId: string, ops: EditOp[]): Promise<ApplyResult> {
-    this.checkId(projectId);
-    this.graph = applyEditOps(this.graph, ops);
-    return { graph: structuredClone(this.graph), warnings: [] };
+    const graph = applyEditOps(this.graphs.get(projectId) ?? this.fixture(projectId).graph, ops);
+    this.graphs.set(projectId, graph);
+    return { graph: structuredClone(graph), warnings: [] };
   }
 
   async startParse(): Promise<JobId> {
@@ -120,7 +154,6 @@ export class MockBackend implements Backend {
   }
 
   async readPdfBytes(projectId: string): Promise<Uint8Array> {
-    this.checkId(projectId);
-    return dataUrlToBytes(hyrePdf);
+    return dataUrlToBytes(this.fixture(projectId).pdf);
   }
 }

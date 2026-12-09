@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { HYRE_PROJECT_ID, MockBackend } from "./MockBackend";
+import { HYRE_PROJECT_ID, KESTREL_PROJECT_ID, MockBackend } from "./MockBackend";
 
 async function bm25Name(backend: MockBackend): Promise<string | undefined> {
   const { graph } = await backend.openProject(HYRE_PROJECT_ID);
@@ -9,8 +9,8 @@ async function bm25Name(backend: MockBackend): Promise<string | undefined> {
 describe("MockBackend", () => {
   test("opens the HyRe project with its graph and document", async () => {
     const backend = new MockBackend();
-    const [summary] = await backend.listProjects();
-    expect(summary?.id).toBe(HYRE_PROJECT_ID);
+    const summaries = await backend.listProjects();
+    expect(summaries.map((s) => s.id)).toEqual([HYRE_PROJECT_ID, KESTREL_PROJECT_ID]);
 
     const project = await backend.openProject(HYRE_PROJECT_ID);
     expect(project.graph?.nodes).toHaveLength(28);
@@ -47,5 +47,17 @@ describe("MockBackend", () => {
   test("serves the PDF bytes", async () => {
     const bytes = await new MockBackend().readPdfBytes(HYRE_PROJECT_ID);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
+  });
+
+  test("serves the Kestrel pilot paper, with edits kept per project", async () => {
+    const backend = new MockBackend();
+    const kestrel = await backend.openProject(KESTREL_PROJECT_ID);
+    expect(kestrel.graph?.nodes).toHaveLength(27);
+    expect(kestrel.document?.document_id).toBe(kestrel.graph?.paper.document_id);
+    expect((await backend.readPdfBytes(KESTREL_PROJECT_ID)).byteLength).toBeGreaterThan(1000);
+
+    await backend.applyEdits(KESTREL_PROJECT_ID, [{ op: "delete_node", id: "metric_macro_f1" }]);
+    expect((await backend.openProject(KESTREL_PROJECT_ID)).graph?.nodes).toHaveLength(26);
+    expect((await backend.openProject(HYRE_PROJECT_ID)).graph?.nodes).toHaveLength(28);
   });
 });

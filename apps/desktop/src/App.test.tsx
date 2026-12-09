@@ -68,3 +68,17 @@ test("Reproducibility, Notation and Outline tabs", async () => {
   expect(useReaderStore.getState().pdfJump?.page).toBe(1);
   expect(within(outline).getAllByText("method").length).toBeGreaterThan(0);
 });
+
+test("?project= opens that project", async () => {
+  window.history.pushState({}, "", "/?project=kestrel_sample");
+  try {
+    render(
+      <BackendProvider backend={new MockBackend()}>
+        <App layout={syncLayout} />
+      </BackendProvider>,
+    );
+    expect(await screen.findByText(/^Kestrel: Band-Masked/)).toBeInTheDocument();
+  } finally {
+    window.history.pushState({}, "", "/");
+  }
+});

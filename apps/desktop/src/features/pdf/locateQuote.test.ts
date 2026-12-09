@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeAll, describe, expect, test } from "vitest";
 import hyre from "../../../../../fixtures/expected-graphs/hyre-sample.graph.json";
+import kestrel from "../../../../../fixtures/expected-graphs/kestrel-sample.graph.json";
 import type { Graph } from "../../lib/types/generated/graph";
 import { locateQuote, normalizeText, type TextRun, toRuns } from "./locateQuote";
 
@@ -17,20 +18,22 @@ const pdfPath = fileURLToPath(
 );
 const pages = new Map<number, TextRun[]>();
 
-beforeAll(async () => {
+async function loadPages(path: string, into: Map<number, TextRun[]>): Promise<void> {
   const standardFontDataUrl = fileURLToPath(
     new URL("../../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url),
   );
   const doc = await getDocument({
-    data: new Uint8Array(readFileSync(pdfPath)),
+    data: new Uint8Array(readFileSync(path)),
     standardFontDataUrl,
   }).promise;
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
     const { height } = page.getViewport({ scale: 1 });
-    pages.set(n, toRuns((await page.getTextContent()).items, height));
+    into.set(n, toRuns((await page.getTextContent()).items, height));
   }
-});
+}
+
+beforeAll(() => loadPages(pdfPath, pages));
 
 describe("locateQuote on the HyRe PDF", () => {
   const located = graph.evidence.filter((e) => e.page !== null);
@@ -69,4 +72,26 @@ describe("locateQuote on the HyRe PDF", () => {
     );
     expect(match?.partial).toBe(true);
   });
+});
+
+describe("locateQuote on the Kestrel PDF (reader pilot paper B)", () => {
+  const kGraph = kestrel as unknown as Graph;
+  const kPages = new Map<number, TextRun[]>();
+  beforeAll(() =>
+    loadPages(
+      fileURLToPath(
+        new URL("../../../../../fixtures/papers/kestrel-sample/paper.pdf", import.meta.url),
+      ),
+      kPages,
+    ),
+  );
+
+  test.each(kGraph.evidence.map((e) => [e.id, e] as const))(
+    "%s is found in full inside its bbox on its page",
+    (_, ev) => {
+      const match = locateQuote(kPages.get(ev.page as number) ?? [], ev.quote, ev.bbox);
+      expect(match?.partial, ev.quote).toBe(false);
+      expect(match?.inRegion).toBe(true);
+    },
+  );
 });
