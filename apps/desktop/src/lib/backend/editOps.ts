@@ -25,10 +25,13 @@ function find<T extends { id: string }>(items: T[], id: string, kind: string): T
   return item;
 }
 
-/** Content edits mark an item `edited` unless the patch sets review_status itself. */
+/** Content changes mark an item `edited` unless the patch sets review_status itself (as Rust). */
 function patchItem<T extends { review_status: ReviewStatus }>(item: T, patch: Partial<T>): void {
+  const before = JSON.stringify(item);
   Object.assign(item, patch);
-  if (patch.review_status === undefined) item.review_status = "edited";
+  if (patch.review_status === undefined && JSON.stringify(item) !== before) {
+    item.review_status = "edited";
+  }
 }
 
 /** Apply a batch atomically: returns a new graph, or throws and leaves `graph` untouched. */
@@ -70,6 +73,7 @@ export function applyEditOps(graph: Graph, ops: EditOp[]): Graph {
         if (!target) throw new Error(`item '${op.target_id}' not found`);
         g.evidence.push(op.evidence);
         target.evidence_ids.push(op.evidence.id);
+        target.review_status = "edited";
         break;
       }
       case "set_layout":

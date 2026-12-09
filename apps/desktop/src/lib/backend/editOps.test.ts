@@ -25,3 +25,15 @@ test("added items are user_added; set_review_status does not mark edited", () =>
   expect(g.nodes.find((n) => n.id === "comp_new")?.provenance).toBe("user_added");
   expect(g.nodes.find((n) => n.id === "comp_bm25")?.review_status).toBe("rejected");
 });
+
+test("only real content changes and attached evidence mark an item edited", () => {
+  const bm25 = graph.nodes.find((n) => n.id === "comp_bm25");
+  const status = (ops: Parameters<typeof applyEditOps>[1]) =>
+    applyEditOps(graph, ops).nodes.find((n) => n.id === "comp_bm25")?.review_status;
+  expect(status([{ op: "update_node", id: "comp_bm25", patch: { name: bm25?.name } }])).toBe(
+    "accepted",
+  );
+  expect(status([{ op: "update_node", id: "comp_bm25", patch: { name: "x" } }])).toBe("edited");
+  const evidence = { ...graph.evidence[0], id: "ev_user" };
+  expect(status([{ op: "attach_evidence", target_id: "comp_bm25", evidence }])).toBe("edited");
+});
