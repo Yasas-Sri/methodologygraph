@@ -3,7 +3,9 @@ hand-authored expected graph's evidence (page, section, offsets, bbox,
 verification) from the normalized document.
 
 Usage (from repo root):
-    python scripts/fixtures/build_sample_fixture.py
+    python scripts/fixtures/build_sample_fixture.py [slug]    # default: hyre-sample
+
+`slug` names fixtures/papers/<slug>/paper.source.json and fixtures/expected-graphs/<slug>.graph.json.
 
 Requires: reportlab, pymupdf. Output is deterministic (reportlab invariant mode).
 This script doubles as a reference implementation of evidence verification
@@ -25,9 +27,6 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = Path(__file__).resolve().parents[2]
-FIX = ROOT / "fixtures" / "papers" / "hyre-sample"
-GRAPH = ROOT / "fixtures" / "expected-graphs" / "hyre-sample.graph.json"
-DOC_ID = "doc_hyre_sample"
 
 
 def normalize_ws(s: str) -> str:
@@ -81,7 +80,7 @@ def locate(pdf: pymupdf.Document, text: str) -> tuple[int | None, dict | None]:
     return None, None
 
 
-def build_document(src: dict, pdf_path: Path) -> dict:
+def build_document(src: dict, pdf_path: Path, doc_id: str) -> dict:
     sha = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     pdf = pymupdf.open(pdf_path)
     sections, blocks, warnings = [], [], []
@@ -100,7 +99,7 @@ def build_document(src: dict, pdf_path: Path) -> dict:
             })
     return {
         "schema_version": "1.0",
-        "document_id": DOC_ID,
+        "document_id": doc_id,
         "source": {"kind": "pdf", "sha256": sha, "filename": "paper.pdf",
                    "page_count": pdf.page_count, "text_extractable": True},
         "parser": {"name": "fixture-builder", "version": "1.0"},
@@ -163,13 +162,16 @@ def enrich_graph(doc: dict, graph_path: Path) -> list[str]:
 
 
 def main() -> int:
-    src = json.loads((FIX / "paper.source.json").read_text())
-    pdf_path = FIX / "paper.pdf"
+    slug = sys.argv[1] if len(sys.argv) > 1 else "hyre-sample"
+    fix = ROOT / "fixtures" / "papers" / slug
+    graph = ROOT / "fixtures" / "expected-graphs" / f"{slug}.graph.json"
+    src = json.loads((fix / "paper.source.json").read_text())
+    pdf_path = fix / "paper.pdf"
     build_pdf(src, pdf_path)
-    doc = build_document(src, pdf_path)
-    (FIX / "normalized-document.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    doc = build_document(src, pdf_path, "doc_" + slug.replace("-", "_"))
+    (fix / "normalized-document.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     print(f'pdf: {doc["source"]["page_count"]} pages, {len(doc["blocks"])} blocks, {len(doc["warnings"])} warnings')
-    problems = enrich_graph(doc, GRAPH)
+    problems = enrich_graph(doc, graph)
     for p in problems:
         print("PROBLEM:", p)
     return 1 if problems or doc["warnings"] else 0
