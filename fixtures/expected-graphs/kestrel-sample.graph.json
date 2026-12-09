@@ -1,0 +1,2140 @@
+{
+  "schema_version": "1.0",
+  "graph_id": "graph_kestrel_sample",
+  "paper": {
+    "paper_id": "paper_kestrel_sample",
+    "title": "Kestrel: Band-Masked Spectrogram Pretraining with Prototype Calibration for Few-Shot Bird Call Classification",
+    "authors": [
+      "Cora Placeholder",
+      "Dev Fixture"
+    ],
+    "year": 2026,
+    "arxiv_id": null,
+    "doi": null,
+    "source_sha256": "8b7c375df5a352cb5634a01a80cc26c37c2df14108799537349607f14c941078",
+    "document_id": "doc_kestrel_sample"
+  },
+  "nodes": [
+    {
+      "id": "stage_frontend",
+      "type": "stage",
+      "name": "Spectrogram front-end",
+      "aliases": [],
+      "description": "Turns raw recordings into standardized log-mel spectrograms (Section 2.2).",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "both",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_04",
+        "ev_03"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "stage_pretrain",
+      "type": "stage",
+      "name": "Band-masked pretraining",
+      "aliases": [],
+      "description": "Self-supervised pretraining of the encoder on unlabelled audio (Section 2.3).",
+      "parent_id": null,
+      "contribution": "novel",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_05",
+        "ev_01"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "stage_finetune",
+      "type": "stage",
+      "name": "Supervised fine-tuning",
+      "aliases": [],
+      "description": "Fine-tunes the pretrained encoder on labelled species (Section 3).",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_06",
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "stage_fewshot",
+      "type": "stage",
+      "name": "Few-shot classification",
+      "aliases": [],
+      "description": "Classifies query clips of new species against calibrated prototypes (Section 2.4).",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_07"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "stage_eval",
+      "type": "stage",
+      "name": "Evaluation",
+      "aliases": [],
+      "description": "5-way 5-shot episodes on unseen species (Section 4).",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "episodes",
+          "value": 600,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_25"
+          ]
+        },
+        {
+          "key": "n_way",
+          "value": 5,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_25"
+          ]
+        },
+        {
+          "key": "k_shot",
+          "value": 5,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_25"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_25",
+        "ev_24"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "dataset_canopy_u",
+      "type": "dataset",
+      "name": "CanopyRec-U (unlabelled)",
+      "aliases": [],
+      "description": "Unlabelled field recordings used for pretraining.",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "size",
+          "value": 2000,
+          "unit": "hours",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_15"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [
+        {
+          "field": "source",
+          "note": "Where and how the recordings were collected is not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_15"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "model_encoder",
+      "type": "model",
+      "name": "ViT-Small spectrogram encoder",
+      "aliases": [],
+      "description": "Transformer that reads the spectrogram as a sequence of patches.",
+      "parent_id": null,
+      "contribution": "reused",
+      "reused_from": "ViT-Small (no citation given)",
+      "phase": "both",
+      "inputs": [
+        "standardized spectrogram"
+      ],
+      "outputs": [
+        "clip embedding"
+      ],
+      "attributes": [],
+      "notation": [],
+      "missing": [
+        {
+          "field": "patch size",
+          "note": "The spectrogram patch size is not stated."
+        },
+        {
+          "field": "embedding dimension",
+          "note": "The embedding size used for prototypes is not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_11"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "optimizer_adamw",
+      "type": "optimizer",
+      "name": "AdamW",
+      "aliases": [],
+      "description": "Used for both pretraining and fine-tuning.",
+      "parent_id": null,
+      "contribution": "reused",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [
+        {
+          "field": "weight decay",
+          "note": "AdamW weight decay and betas are not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_16",
+        "ev_23"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "dataset_canopy_l_test",
+      "type": "dataset",
+      "name": "CanopyRec-L (test split)",
+      "aliases": [],
+      "description": "60 species that do not appear in the training split.",
+      "parent_id": null,
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "species",
+          "value": 60,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_24"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_24"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "prep_resample",
+      "type": "preprocessing",
+      "name": "Resample and clip",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_frontend",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "both",
+      "inputs": [],
+      "outputs": [
+        "5-second clips"
+      ],
+      "attributes": [
+        {
+          "key": "sample_rate",
+          "value": 16,
+          "unit": "kHz",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_08"
+          ]
+        },
+        {
+          "key": "clip_length",
+          "value": 5,
+          "unit": "s",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_08"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_08"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "prep_logmel",
+      "type": "preprocessing",
+      "name": "Log-mel spectrogram",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_frontend",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "both",
+      "inputs": [
+        "5-second clips"
+      ],
+      "outputs": [
+        "log-mel spectrogram"
+      ],
+      "attributes": [
+        {
+          "key": "mel_bands",
+          "value": 128,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_09"
+          ]
+        },
+        {
+          "key": "window",
+          "value": 25,
+          "unit": "ms",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_09"
+          ]
+        },
+        {
+          "key": "hop",
+          "value": 10,
+          "unit": "ms",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_09"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_09"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "prep_standardize",
+      "type": "preprocessing",
+      "name": "Per-clip standardization",
+      "aliases": [],
+      "description": "Zero mean, unit variance per clip.",
+      "parent_id": "stage_frontend",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "both",
+      "inputs": [
+        "log-mel spectrogram"
+      ],
+      "outputs": [
+        "standardized spectrogram"
+      ],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_10"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "algo_band_masking",
+      "type": "algorithm",
+      "name": "Band masking",
+      "aliases": [],
+      "description": "Masks contiguous groups of mel bands for the encoder to reconstruct.",
+      "parent_id": "stage_pretrain",
+      "contribution": "novel",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [
+        "standardized spectrogram"
+      ],
+      "outputs": [
+        "masked spectrogram"
+      ],
+      "attributes": [
+        {
+          "key": "mask_ratio",
+          "value": 0.4,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_12"
+          ]
+        },
+        {
+          "key": "band_group_size",
+          "value": 8,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_12"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12",
+        "ev_01"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "comp_decoder",
+      "type": "component",
+      "name": "Lightweight decoder",
+      "aliases": [],
+      "description": "Reconstructs the masked bands; discarded after pretraining.",
+      "parent_id": "stage_pretrain",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [
+        "reconstructed bands"
+      ],
+      "attributes": [],
+      "notation": [],
+      "missing": [
+        {
+          "field": "architecture",
+          "note": "The decoder's depth and width are not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12",
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "objective_recon",
+      "type": "objective",
+      "name": "Masked-band reconstruction loss",
+      "aliases": [],
+      "description": "Mean squared error on masked bands only (Eq. 1).",
+      "parent_id": "stage_pretrain",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [
+        {
+          "symbol": "L_{rec}",
+          "meaning": "reconstruction loss",
+          "evidence_ids": [
+            "ev_14"
+          ]
+        },
+        {
+          "symbol": "M",
+          "meaning": "set of masked bands",
+          "evidence_ids": [
+            "ev_13"
+          ]
+        },
+        {
+          "symbol": "x_b",
+          "meaning": "mel band b of the spectrogram",
+          "evidence_ids": [
+            "ev_13"
+          ]
+        }
+      ],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_13",
+        "ev_14"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "training_pretrain",
+      "type": "training",
+      "name": "Encoder pretraining",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_pretrain",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "epochs",
+          "value": 100,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_16"
+          ]
+        },
+        {
+          "key": "learning_rate",
+          "value": 0.0003,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_16"
+          ]
+        },
+        {
+          "key": "batch_size",
+          "value": 256,
+          "unit": "clips",
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_16"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [
+        {
+          "field": "lr schedule",
+          "note": "No warmup or decay schedule is stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_16"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "dataset_canopy_l_train",
+      "type": "dataset",
+      "name": "CanopyRec-L (training split)",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_finetune",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "species",
+          "value": 312,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_22"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "objective_ce",
+      "type": "objective",
+      "name": "Label-smoothed cross-entropy",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_finetune",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "label_smoothing",
+          "value": 0.1,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_23"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_23"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "training_finetune",
+      "type": "training",
+      "name": "Encoder fine-tuning",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_finetune",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "training",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [
+        {
+          "key": "epochs",
+          "value": 20,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_23"
+          ]
+        },
+        {
+          "key": "learning_rate",
+          "value": 5e-05,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_23"
+          ]
+        }
+      ],
+      "notation": [],
+      "missing": [
+        {
+          "field": "batch_size",
+          "note": "Not stated for fine-tuning (256 is the pretraining batch size)."
+        },
+        {
+          "field": "augmentation",
+          "note": "Whether any data augmentation is used is not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_23",
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "algo_prototypes",
+      "type": "algorithm",
+      "name": "Class prototypes",
+      "aliases": [],
+      "description": "Mean embedding of the support clips of each new species.",
+      "parent_id": "stage_fewshot",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [
+        "support clip embeddings"
+      ],
+      "outputs": [
+        "prototype p_k"
+      ],
+      "attributes": [
+        {
+          "key": "support_clips",
+          "value": 5,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_17"
+          ]
+        }
+      ],
+      "notation": [
+        {
+          "symbol": "p_k",
+          "meaning": "prototype of class k",
+          "evidence_ids": [
+            "ev_21"
+          ]
+        }
+      ],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_17"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "algo_calibration",
+      "type": "algorithm",
+      "name": "Prototype calibration",
+      "aliases": [],
+      "description": "Temperature-scaled cosine scores minus the query's mean score over all prototypes (Eq. 2).",
+      "parent_id": "stage_fewshot",
+      "contribution": "novel",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [
+        "query embedding",
+        "prototypes"
+      ],
+      "outputs": [
+        "calibrated scores c_k(q)"
+      ],
+      "attributes": [
+        {
+          "key": "gamma",
+          "value": 0.1,
+          "unit": null,
+          "provenance": "explicit",
+          "evidence_ids": [
+            "ev_18"
+          ]
+        }
+      ],
+      "notation": [
+        {
+          "symbol": "\\gamma",
+          "meaning": "temperature dividing the cosine similarity",
+          "evidence_ids": [
+            "ev_18"
+          ]
+        },
+        {
+          "symbol": "c_k(q)",
+          "meaning": "calibrated score of query q for class k",
+          "evidence_ids": [
+            "ev_21"
+          ]
+        },
+        {
+          "symbol": "f(q)",
+          "meaning": "encoder embedding of query clip q",
+          "evidence_ids": [
+            "ev_21"
+          ]
+        }
+      ],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_19",
+        "ev_18",
+        "ev_21",
+        "ev_02"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "output_species",
+      "type": "output",
+      "name": "Predicted species",
+      "aliases": [],
+      "description": "Class with the highest calibrated score.",
+      "parent_id": "stage_fewshot",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_20"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "metric_accuracy",
+      "type": "metric",
+      "name": "Accuracy",
+      "aliases": [],
+      "description": "Mean over 600 episodes.",
+      "parent_id": "stage_eval",
+      "contribution": "reused",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_25"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "metric_macro_f1",
+      "type": "metric",
+      "name": "Macro-F1",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_eval",
+      "contribution": "reused",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_25"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "baseline_imagenet_vit",
+      "type": "baseline",
+      "name": "ImageNet-pretrained ViT-Small",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_eval",
+      "contribution": "reused",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "baseline_cnn_scratch",
+      "type": "baseline",
+      "name": "Supervised CNN from scratch",
+      "aliases": [],
+      "description": "",
+      "parent_id": "stage_eval",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [
+        {
+          "field": "architecture",
+          "note": "The CNN's architecture is not stated."
+        }
+      ],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "baseline_random_masking",
+      "type": "baseline",
+      "name": "Random patch masking pretraining",
+      "aliases": [],
+      "description": "Same encoder pretrained with random patch masking instead of band masking.",
+      "parent_id": "stage_eval",
+      "contribution": "unknown",
+      "reused_from": null,
+      "phase": "inference",
+      "inputs": [],
+      "outputs": [],
+      "attributes": [],
+      "notation": [],
+      "missing": [],
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_01",
+      "source": "dataset_canopy_u",
+      "target": "prep_resample",
+      "type": "data_flow",
+      "label": "unlabelled recordings",
+      "provenance": "inferred",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_15",
+        "ev_08"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_02",
+      "source": "prep_resample",
+      "target": "prep_logmel",
+      "type": "data_flow",
+      "label": "5-second clips",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_08",
+        "ev_09"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_03",
+      "source": "prep_logmel",
+      "target": "prep_standardize",
+      "type": "data_flow",
+      "label": "log-mel spectrograms",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_10"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_04",
+      "source": "prep_standardize",
+      "target": "model_encoder",
+      "type": "data_flow",
+      "label": "standardized spectrograms",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_10"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_05",
+      "source": "prep_standardize",
+      "target": "algo_band_masking",
+      "type": "data_flow",
+      "label": "spectrograms",
+      "provenance": "inferred",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_06",
+      "source": "algo_band_masking",
+      "target": "model_encoder",
+      "type": "data_flow",
+      "label": "masked spectrogram",
+      "provenance": "inferred",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_07",
+      "source": "model_encoder",
+      "target": "comp_decoder",
+      "type": "data_flow",
+      "label": "patch embeddings",
+      "provenance": "inferred",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_08",
+      "source": "comp_decoder",
+      "target": "objective_recon",
+      "type": "data_flow",
+      "label": "reconstructed bands",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_12",
+        "ev_13"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_09",
+      "source": "model_encoder",
+      "target": "training_pretrain",
+      "type": "trained_with",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_16"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_10",
+      "source": "training_pretrain",
+      "target": "objective_recon",
+      "type": "trained_with",
+      "label": "masked-band MSE",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_13"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_11",
+      "source": "training_pretrain",
+      "target": "optimizer_adamw",
+      "type": "configured_by",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_16"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_12",
+      "source": "stage_pretrain",
+      "target": "stage_finetune",
+      "type": "sequence",
+      "label": "pretrained encoder",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_13",
+      "source": "model_encoder",
+      "target": "training_finetune",
+      "type": "trained_with",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_14",
+      "source": "dataset_canopy_l_train",
+      "target": "training_finetune",
+      "type": "data_flow",
+      "label": "labelled calls",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_22"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_15",
+      "source": "training_finetune",
+      "target": "objective_ce",
+      "type": "trained_with",
+      "label": "cross-entropy",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_23"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_16",
+      "source": "training_finetune",
+      "target": "optimizer_adamw",
+      "type": "configured_by",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_23"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_17",
+      "source": "model_encoder",
+      "target": "algo_prototypes",
+      "type": "data_flow",
+      "label": "support embeddings",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_07",
+        "ev_17"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_18",
+      "source": "model_encoder",
+      "target": "algo_calibration",
+      "type": "data_flow",
+      "label": "query embedding",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_18"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_19",
+      "source": "algo_prototypes",
+      "target": "algo_calibration",
+      "type": "data_flow",
+      "label": "prototypes",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_18",
+        "ev_21"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_20",
+      "source": "algo_calibration",
+      "target": "output_species",
+      "type": "data_flow",
+      "label": "calibrated scores",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_20"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_21",
+      "source": "dataset_canopy_l_test",
+      "target": "stage_eval",
+      "type": "data_flow",
+      "label": "episodes of unseen species",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_24",
+        "ev_25"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_22",
+      "source": "output_species",
+      "target": "metric_accuracy",
+      "type": "evaluated_by",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_25"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_23",
+      "source": "output_species",
+      "target": "metric_macro_f1",
+      "type": "evaluated_by",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_25"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_24",
+      "source": "stage_fewshot",
+      "target": "baseline_imagenet_vit",
+      "type": "compared_against",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_25",
+      "source": "stage_fewshot",
+      "target": "baseline_cnn_scratch",
+      "type": "compared_against",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_26",
+      "source": "stage_pretrain",
+      "target": "baseline_random_masking",
+      "type": "compared_against",
+      "label": "",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_26"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    },
+    {
+      "id": "e_27",
+      "source": "stage_finetune",
+      "target": "stage_fewshot",
+      "type": "sequence",
+      "label": "fine-tuned encoder",
+      "provenance": "explicit",
+      "confidence": null,
+      "review_status": "accepted",
+      "evidence_ids": [
+        "ev_06",
+        "ev_07"
+      ],
+      "extraction_run_id": null,
+      "user_note": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_01",
+      "kind": "text",
+      "block_id": "b_1_1",
+      "quote": "a pretraining objective that masks contiguous groups of mel bands",
+      "page": 1,
+      "section": "1 Introduction",
+      "char_start": 317,
+      "char_end": 382,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 270.75,
+        "x1": 406.45,
+        "y1": 338.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_02",
+      "kind": "text",
+      "block_id": "b_1_1",
+      "quote": "a prototype calibration step that removes the similarity every class shares with background noise",
+      "page": 1,
+      "section": "1 Introduction",
+      "char_start": 388,
+      "char_end": 485,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 270.75,
+        "x1": 406.45,
+        "y1": 338.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_03",
+      "kind": "text",
+      "block_id": "b_2_1_1",
+      "quote": "Kestrel has four stages, shown in Figure 1.",
+      "page": 1,
+      "section": "2.1 Overview",
+      "char_start": 0,
+      "char_end": 43,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_04",
+      "kind": "text",
+      "block_id": "b_2_1_1",
+      "quote": "First, a front-end turns each recording into log-mel spectrograms.",
+      "page": 1,
+      "section": "2.1 Overview",
+      "char_start": 44,
+      "char_end": 110,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_05",
+      "kind": "text",
+      "block_id": "b_2_1_1",
+      "quote": "Second, a transformer encoder is pretrained on unlabelled audio with band masking.",
+      "page": 1,
+      "section": "2.1 Overview",
+      "char_start": 111,
+      "char_end": 193,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_06",
+      "kind": "text",
+      "block_id": "b_2_1_1",
+      "quote": "Third, the encoder is fine-tuned on labelled species.",
+      "page": 1,
+      "section": "2.1 Overview",
+      "char_start": 194,
+      "char_end": 247,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_07",
+      "kind": "text",
+      "block_id": "b_2_1_1",
+      "quote": "Fourth, at test time, the encoder embeds a few support clips per new species and classifies query clips against calibrated prototypes.",
+      "page": 1,
+      "section": "2.1 Overview",
+      "char_start": 248,
+      "char_end": 382,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_08",
+      "kind": "text",
+      "block_id": "b_2_2_1",
+      "quote": "All audio is resampled to 16 kHz and cut into 5-second clips.",
+      "page": 1,
+      "section": "2.2 Spectrogram Front-End",
+      "char_start": 0,
+      "char_end": 61,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 528.25,
+        "x1": 354.26,
+        "y1": 568.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_09",
+      "kind": "text",
+      "block_id": "b_2_2_1",
+      "quote": "Each clip becomes a 128-band log-mel spectrogram computed with a 25 ms window and a 10 ms hop.",
+      "page": 1,
+      "section": "2.2 Spectrogram Front-End",
+      "char_start": 62,
+      "char_end": 156,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 528.25,
+        "x1": 354.26,
+        "y1": 568.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_10",
+      "kind": "text",
+      "block_id": "b_2_2_1",
+      "quote": "Spectrograms are standardized per clip to zero mean and unit variance before they reach the encoder.",
+      "page": 1,
+      "section": "2.2 Spectrogram Front-End",
+      "char_start": 157,
+      "char_end": 257,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 528.25,
+        "x1": 354.26,
+        "y1": 568.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_11",
+      "kind": "text",
+      "block_id": "b_2_3_1",
+      "quote": "The encoder is a ViT-Small transformer that reads the spectrogram as a sequence of patches.",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 0,
+      "char_end": 91,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 599.75,
+        "x1": 409.28,
+        "y1": 653.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_12",
+      "kind": "text",
+      "block_id": "b_2_3_1",
+      "quote": "During pretraining we mask 40% of the mel bands, chosen in contiguous groups of 8 bands, and a lightweight decoder reconstructs the masked bands.",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 92,
+      "char_end": 237,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 599.75,
+        "x1": 409.28,
+        "y1": 653.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_13",
+      "kind": "text",
+      "block_id": "b_2_3_1",
+      "quote": "The loss is the mean squared error computed on masked bands only (Eq. 1), where M is the set of masked bands and x_b is band b.",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 238,
+      "char_end": 365,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 599.75,
+        "x1": 409.28,
+        "y1": 653.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_14",
+      "kind": "equation",
+      "block_id": "b_eq_1",
+      "quote": "L_rec = (1 / |M|) * sum over b in M of || x_b - x_hat_b ||^2",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 0,
+      "char_end": 60,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 661.11,
+        "x1": 478.8,
+        "y1": 672.35
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_15",
+      "kind": "text",
+      "block_id": "b_2_3_2",
+      "quote": "Pretraining uses the unlabelled CanopyRec-U corpus of 2,000 hours.",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 0,
+      "char_end": 66,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 681.25,
+        "x1": 348.69,
+        "y1": 708.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_16",
+      "kind": "text",
+      "block_id": "b_2_3_2",
+      "quote": "We train for 100 epochs with AdamW, a learning rate of 3e-4 and a batch size of 256 clips.",
+      "page": 1,
+      "section": "2.3 Band-Masked Pretraining",
+      "char_start": 67,
+      "char_end": 157,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 681.25,
+        "x1": 348.69,
+        "y1": 708.49
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_17",
+      "kind": "text",
+      "block_id": "b_2_4_1",
+      "quote": "each new species is represented by a prototype: the mean embedding of its five support clips.",
+      "page": 2,
+      "section": "2.4 Prototype Calibration",
+      "char_start": 14,
+      "char_end": 107,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 102.25,
+        "x1": 413.15,
+        "y1": 169.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_18",
+      "kind": "text",
+      "block_id": "b_2_4_1",
+      "quote": "A query clip is scored against every prototype by cosine similarity divided by a temperature gamma = 0.1.",
+      "page": 2,
+      "section": "2.4 Prototype Calibration",
+      "char_start": 108,
+      "char_end": 213,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 102.25,
+        "x1": 413.15,
+        "y1": 169.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_19",
+      "kind": "text",
+      "block_id": "b_2_4_1",
+      "quote": "Calibration then subtracts, from each score, the mean score of the query over all prototypes in the episode, so that similarity shared with background noise does not favour any class (Eq. 2).",
+      "page": 2,
+      "section": "2.4 Prototype Calibration",
+      "char_start": 214,
+      "char_end": 405,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 102.25,
+        "x1": 413.15,
+        "y1": 169.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_20",
+      "kind": "text",
+      "block_id": "b_2_4_1",
+      "quote": "The query is assigned to the class with the highest calibrated score.",
+      "page": 2,
+      "section": "2.4 Prototype Calibration",
+      "char_start": 406,
+      "char_end": 475,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 102.25,
+        "x1": 413.15,
+        "y1": 169.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_21",
+      "kind": "equation",
+      "block_id": "b_eq_2",
+      "quote": "c_k(q) = cos(f(q), p_k) / gamma - mean_j cos(f(q), p_j) / gamma",
+      "page": 2,
+      "section": "2.4 Prototype Calibration",
+      "char_start": 0,
+      "char_end": 63,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 177.11,
+        "x1": 486.9,
+        "y1": 188.35
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_22",
+      "kind": "text",
+      "block_id": "b_3_1",
+      "quote": "the decoder is discarded and the encoder is fine-tuned on the training split of CanopyRec-L, which contains labelled calls of 312 species.",
+      "page": 2,
+      "section": "3 Fine-Tuning",
+      "char_start": 19,
+      "char_end": 157,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 229.25,
+        "x1": 420.95,
+        "y1": 269.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_23",
+      "kind": "text",
+      "block_id": "b_3_1",
+      "quote": "Fine-tuning minimizes cross-entropy with label smoothing of 0.1 for 20 epochs with AdamW and a learning rate of 5e-5.",
+      "page": 2,
+      "section": "3 Fine-Tuning",
+      "char_start": 158,
+      "char_end": 275,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 229.25,
+        "x1": 420.95,
+        "y1": 269.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_24",
+      "kind": "text",
+      "block_id": "b_4_1",
+      "quote": "We evaluate on the test split of CanopyRec-L, whose 60 species do not appear in the training split.",
+      "page": 2,
+      "section": "4 Experiments",
+      "char_start": 0,
+      "char_end": 99,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 307.75,
+        "x1": 530.43,
+        "y1": 361.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_25",
+      "kind": "text",
+      "block_id": "b_4_1",
+      "quote": "We sample 600 episodes of 5-way 5-shot classification and report mean accuracy and macro-F1.",
+      "page": 2,
+      "section": "4 Experiments",
+      "char_start": 100,
+      "char_end": 192,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 307.75,
+        "x1": 530.43,
+        "y1": 361.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_26",
+      "kind": "text",
+      "block_id": "b_4_1",
+      "quote": "We compare against an ImageNet-pretrained ViT-Small, a supervised CNN trained from scratch on CanopyRec-L, and the same encoder pretrained with random patch masking instead of band masking.",
+      "page": 2,
+      "section": "4 Experiments",
+      "char_start": 193,
+      "char_end": 382,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 307.75,
+        "x1": 530.43,
+        "y1": 361.99
+      },
+      "verification": "exact"
+    },
+    {
+      "id": "ev_27",
+      "kind": "text",
+      "block_id": "b_abs_1",
+      "quote": "Code will be released upon publication.",
+      "page": 1,
+      "section": "Abstract",
+      "char_start": 403,
+      "char_end": 442,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 165.25,
+        "x1": 294.76,
+        "y1": 232.99
+      },
+      "verification": "exact"
+    }
+  ],
+  "reproducibility": [
+    {
+      "key": "datasets",
+      "label": null,
+      "status": "found",
+      "value": "CanopyRec-U (2,000 h unlabelled) for pretraining; CanopyRec-L training and test splits",
+      "node_ids": [
+        "dataset_canopy_u",
+        "dataset_canopy_l_train",
+        "dataset_canopy_l_test"
+      ],
+      "evidence_ids": [
+        "ev_15",
+        "ev_22",
+        "ev_24"
+      ]
+    },
+    {
+      "key": "dataset_splits",
+      "label": null,
+      "status": "partial",
+      "value": "312 training species, 60 disjoint test species; no validation split is described",
+      "node_ids": [],
+      "evidence_ids": [
+        "ev_22",
+        "ev_24"
+      ]
+    },
+    {
+      "key": "preprocessing",
+      "label": null,
+      "status": "found",
+      "value": "16 kHz, 5-second clips; 128-band log-mel, 25 ms window, 10 ms hop; per-clip standardization",
+      "node_ids": [
+        "prep_resample",
+        "prep_logmel",
+        "prep_standardize"
+      ],
+      "evidence_ids": [
+        "ev_08",
+        "ev_09",
+        "ev_10"
+      ]
+    },
+    {
+      "key": "model_architecture",
+      "label": null,
+      "status": "partial",
+      "value": "ViT-Small encoder with a lightweight decoder; patch size and decoder size not stated",
+      "node_ids": [
+        "model_encoder",
+        "comp_decoder"
+      ],
+      "evidence_ids": [
+        "ev_11",
+        "ev_12"
+      ]
+    },
+    {
+      "key": "model_size",
+      "label": null,
+      "status": "partial",
+      "value": "ViT-Small; parameter count not stated",
+      "node_ids": [
+        "model_encoder"
+      ],
+      "evidence_ids": [
+        "ev_11"
+      ]
+    },
+    {
+      "key": "objective",
+      "label": null,
+      "status": "found",
+      "value": "Masked-band MSE (Eq. 1) for pretraining; cross-entropy with label smoothing 0.1 for fine-tuning",
+      "node_ids": [
+        "objective_recon",
+        "objective_ce"
+      ],
+      "evidence_ids": [
+        "ev_13",
+        "ev_23"
+      ]
+    },
+    {
+      "key": "optimizer",
+      "label": null,
+      "status": "partial",
+      "value": "AdamW for both phases; weight decay and betas not stated",
+      "node_ids": [
+        "optimizer_adamw"
+      ],
+      "evidence_ids": [
+        "ev_16",
+        "ev_23"
+      ]
+    },
+    {
+      "key": "learning_rate",
+      "label": null,
+      "status": "found",
+      "value": "Pretraining 3e-4; fine-tuning 5e-5",
+      "node_ids": [
+        "training_pretrain",
+        "training_finetune"
+      ],
+      "evidence_ids": [
+        "ev_16",
+        "ev_23"
+      ]
+    },
+    {
+      "key": "lr_schedule",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    },
+    {
+      "key": "batch_size",
+      "label": null,
+      "status": "partial",
+      "value": "Pretraining 256 clips; fine-tuning not stated",
+      "node_ids": [
+        "training_pretrain"
+      ],
+      "evidence_ids": [
+        "ev_16"
+      ]
+    },
+    {
+      "key": "training_steps_or_epochs",
+      "label": null,
+      "status": "found",
+      "value": "Pretraining 100 epochs; fine-tuning 20 epochs",
+      "node_ids": [
+        "training_pretrain",
+        "training_finetune"
+      ],
+      "evidence_ids": [
+        "ev_16",
+        "ev_23"
+      ]
+    },
+    {
+      "key": "stopping_criterion",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    },
+    {
+      "key": "random_seeds",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    },
+    {
+      "key": "hardware",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    },
+    {
+      "key": "training_time",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    },
+    {
+      "key": "evaluation_metrics",
+      "label": null,
+      "status": "found",
+      "value": "Mean accuracy and macro-F1 over 600 5-way 5-shot episodes",
+      "node_ids": [
+        "metric_accuracy",
+        "metric_macro_f1"
+      ],
+      "evidence_ids": [
+        "ev_25"
+      ]
+    },
+    {
+      "key": "baselines",
+      "label": null,
+      "status": "found",
+      "value": "ImageNet-pretrained ViT-Small; supervised CNN from scratch; random patch masking pretraining",
+      "node_ids": [
+        "baseline_imagenet_vit",
+        "baseline_cnn_scratch",
+        "baseline_random_masking"
+      ],
+      "evidence_ids": [
+        "ev_26"
+      ]
+    },
+    {
+      "key": "code_availability",
+      "label": null,
+      "status": "partial",
+      "value": "Code will be released upon publication (no link)",
+      "node_ids": [],
+      "evidence_ids": [
+        "ev_27"
+      ]
+    },
+    {
+      "key": "data_availability",
+      "label": null,
+      "status": "not_found",
+      "value": null,
+      "node_ids": [],
+      "evidence_ids": []
+    }
+  ],
+  "revision": {
+    "number": 1,
+    "created_at": "2026-12-09T00:00:00Z",
+    "reason": "manual_creation",
+    "parent_revision": null,
+    "extraction_run_id": null
+  },
+  "layout": {
+    "positions": {},
+    "collapsed": []
+  }
+}

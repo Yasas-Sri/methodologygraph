@@ -1,0 +1,351 @@
+{
+  "schema_version": "1.0",
+  "document_id": "doc_kestrel_sample",
+  "source": {
+    "kind": "pdf",
+    "sha256": "8b7c375df5a352cb5634a01a80cc26c37c2df14108799537349607f14c941078",
+    "filename": "paper.pdf",
+    "page_count": 2,
+    "text_extractable": true
+  },
+  "parser": {
+    "name": "fixture-builder",
+    "version": "1.0"
+  },
+  "metadata": {
+    "title": "Kestrel: Band-Masked Spectrogram Pretraining with Prototype Calibration for Few-Shot Bird Call Classification",
+    "authors": [
+      "Cora Placeholder",
+      "Dev Fixture"
+    ],
+    "abstract": "We present Kestrel, a few-shot classifier for bird calls recorded by passive field microphones. Kestrel pretrains a spectrogram encoder by masking whole frequency bands and reconstructing them, then classifies new species from five labelled clips using calibrated class prototypes. On the CanopyRec benchmark, Kestrel improves 5-way 5-shot accuracy over an encoder pretrained with random patch masking. Code will be released upon publication.",
+    "year": 2026,
+    "arxiv_id": null,
+    "doi": null
+  },
+  "sections": [
+    {
+      "id": "sec_abstract",
+      "heading": "Abstract",
+      "number": null,
+      "level": 1,
+      "parent_id": null,
+      "role": "abstract",
+      "block_ids": [
+        "b_abs_1"
+      ]
+    },
+    {
+      "id": "sec_1",
+      "heading": "Introduction",
+      "number": "1",
+      "level": 1,
+      "parent_id": null,
+      "role": "introduction",
+      "block_ids": [
+        "b_1_1"
+      ]
+    },
+    {
+      "id": "sec_2",
+      "heading": "Method",
+      "number": "2",
+      "level": 1,
+      "parent_id": null,
+      "role": "method",
+      "block_ids": []
+    },
+    {
+      "id": "sec_2_1",
+      "heading": "Overview",
+      "number": "2.1",
+      "level": 2,
+      "parent_id": "sec_2",
+      "role": "method",
+      "block_ids": [
+        "b_2_1_1",
+        "b_fig_1"
+      ]
+    },
+    {
+      "id": "sec_2_2",
+      "heading": "Spectrogram Front-End",
+      "number": "2.2",
+      "level": 2,
+      "parent_id": "sec_2",
+      "role": "method",
+      "block_ids": [
+        "b_2_2_1"
+      ]
+    },
+    {
+      "id": "sec_2_3",
+      "heading": "Band-Masked Pretraining",
+      "number": "2.3",
+      "level": 2,
+      "parent_id": "sec_2",
+      "role": "method",
+      "block_ids": [
+        "b_2_3_1",
+        "b_eq_1",
+        "b_2_3_2"
+      ]
+    },
+    {
+      "id": "sec_2_4",
+      "heading": "Prototype Calibration",
+      "number": "2.4",
+      "level": 2,
+      "parent_id": "sec_2",
+      "role": "method",
+      "block_ids": [
+        "b_2_4_1",
+        "b_eq_2"
+      ]
+    },
+    {
+      "id": "sec_3",
+      "heading": "Fine-Tuning",
+      "number": "3",
+      "level": 1,
+      "parent_id": null,
+      "role": "method",
+      "block_ids": [
+        "b_3_1"
+      ]
+    },
+    {
+      "id": "sec_4",
+      "heading": "Experiments",
+      "number": "4",
+      "level": 1,
+      "parent_id": null,
+      "role": "experiments",
+      "block_ids": [
+        "b_4_1"
+      ]
+    },
+    {
+      "id": "sec_5",
+      "heading": "Conclusion",
+      "number": "5",
+      "level": 1,
+      "parent_id": null,
+      "role": "conclusion",
+      "block_ids": [
+        "b_5_1"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "b_abs_1",
+      "kind": "paragraph",
+      "text": "We present Kestrel, a few-shot classifier for bird calls recorded by passive field microphones. Kestrel pretrains a spectrogram encoder by masking whole frequency bands and reconstructing them, then classifies new species from five labelled clips using calibrated class prototypes. On the CanopyRec benchmark, Kestrel improves 5-way 5-shot accuracy over an encoder pretrained with random patch masking. Code will be released upon publication.",
+      "latex": null,
+      "section_id": "sec_abstract",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 165.25,
+        "x1": 294.76,
+        "y1": 232.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_1_1",
+      "kind": "paragraph",
+      "text": "Field recorders capture thousands of hours of audio, but most species have only a handful of labelled calls. Few-shot classifiers built on image-style pretraining treat a spectrogram like a photograph and mask random patches, although bird calls are narrow in frequency and long in time. Our contribution is twofold: a pretraining objective that masks contiguous groups of mel bands, and a prototype calibration step that removes the similarity every class shares with background noise.",
+      "latex": null,
+      "section_id": "sec_1",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 270.75,
+        "x1": 406.45,
+        "y1": 338.49
+      },
+      "label": null
+    },
+    {
+      "id": "b_2_1_1",
+      "kind": "paragraph",
+      "text": "Kestrel has four stages, shown in Figure 1. First, a front-end turns each recording into log-mel spectrograms. Second, a transformer encoder is pretrained on unlabelled audio with band masking. Third, the encoder is fine-tuned on labelled species. Fourth, at test time, the encoder embeds a few support clips per new species and classifies query clips against calibrated prototypes.",
+      "latex": null,
+      "section_id": "sec_2_1",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 401.25,
+        "x1": 455.93,
+        "y1": 455.49
+      },
+      "label": null
+    },
+    {
+      "id": "b_fig_1",
+      "kind": "caption",
+      "text": "Figure 1: The Kestrel pipeline. Audio is converted to log-mel spectrograms; the encoder is pretrained with band masking and fine-tuned on labelled calls; at test time, query embeddings are compared with calibrated class prototypes.",
+      "latex": null,
+      "section_id": "sec_2_1",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 461.37,
+        "x1": 507.18,
+        "y1": 485.56
+      },
+      "label": "Figure 1"
+    },
+    {
+      "id": "b_2_2_1",
+      "kind": "paragraph",
+      "text": "All audio is resampled to 16 kHz and cut into 5-second clips. Each clip becomes a 128-band log-mel spectrogram computed with a 25 ms window and a 10 ms hop. Spectrograms are standardized per clip to zero mean and unit variance before they reach the encoder.",
+      "latex": null,
+      "section_id": "sec_2_2",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 528.25,
+        "x1": 354.26,
+        "y1": 568.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_2_3_1",
+      "kind": "paragraph",
+      "text": "The encoder is a ViT-Small transformer that reads the spectrogram as a sequence of patches. During pretraining we mask 40% of the mel bands, chosen in contiguous groups of 8 bands, and a lightweight decoder reconstructs the masked bands. The loss is the mean squared error computed on masked bands only (Eq. 1), where M is the set of masked bands and x_b is band b.",
+      "latex": null,
+      "section_id": "sec_2_3",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 599.75,
+        "x1": 409.28,
+        "y1": 653.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_eq_1",
+      "kind": "equation",
+      "text": "L_rec = (1 / |M|) * sum over b in M of || x_b - x_hat_b ||^2     (1)",
+      "latex": null,
+      "section_id": "sec_2_3",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 661.11,
+        "x1": 478.8,
+        "y1": 672.35
+      },
+      "label": "Eq. (1)"
+    },
+    {
+      "id": "b_2_3_2",
+      "kind": "paragraph",
+      "text": "Pretraining uses the unlabelled CanopyRec-U corpus of 2,000 hours. We train for 100 epochs with AdamW, a learning rate of 3e-4 and a batch size of 256 clips.",
+      "latex": null,
+      "section_id": "sec_2_3",
+      "page": 1,
+      "bbox": {
+        "page": 1,
+        "x0": 72.0,
+        "y0": 681.25,
+        "x1": 348.69,
+        "y1": 708.49
+      },
+      "label": null
+    },
+    {
+      "id": "b_2_4_1",
+      "kind": "paragraph",
+      "text": "At test time, each new species is represented by a prototype: the mean embedding of its five support clips. A query clip is scored against every prototype by cosine similarity divided by a temperature gamma = 0.1. Calibration then subtracts, from each score, the mean score of the query over all prototypes in the episode, so that similarity shared with background noise does not favour any class (Eq. 2). The query is assigned to the class with the highest calibrated score.",
+      "latex": null,
+      "section_id": "sec_2_4",
+      "page": 2,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 102.25,
+        "x1": 413.15,
+        "y1": 169.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_eq_2",
+      "kind": "equation",
+      "text": "c_k(q) = cos(f(q), p_k) / gamma - mean_j cos(f(q), p_j) / gamma     (2)",
+      "latex": null,
+      "section_id": "sec_2_4",
+      "page": 2,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 177.11,
+        "x1": 486.9,
+        "y1": 188.35
+      },
+      "label": "Eq. (2)"
+    },
+    {
+      "id": "b_3_1",
+      "kind": "paragraph",
+      "text": "After pretraining, the decoder is discarded and the encoder is fine-tuned on the training split of CanopyRec-L, which contains labelled calls of 312 species. Fine-tuning minimizes cross-entropy with label smoothing of 0.1 for 20 epochs with AdamW and a learning rate of 5e-5.",
+      "latex": null,
+      "section_id": "sec_3",
+      "page": 2,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 229.25,
+        "x1": 420.95,
+        "y1": 269.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_4_1",
+      "kind": "paragraph",
+      "text": "We evaluate on the test split of CanopyRec-L, whose 60 species do not appear in the training split. We sample 600 episodes of 5-way 5-shot classification and report mean accuracy and macro-F1. We compare against an ImageNet-pretrained ViT-Small, a supervised CNN trained from scratch on CanopyRec-L, and the same encoder pretrained with random patch masking instead of band masking.",
+      "latex": null,
+      "section_id": "sec_4",
+      "page": 2,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 307.75,
+        "x1": 530.43,
+        "y1": 361.99
+      },
+      "label": null
+    },
+    {
+      "id": "b_5_1",
+      "kind": "paragraph",
+      "text": "Masking whole frequency bands suits bird calls better than masking random patches, and a simple calibration step makes prototypes more robust to background noise.",
+      "latex": null,
+      "section_id": "sec_5",
+      "page": 2,
+      "bbox": {
+        "page": 2,
+        "x0": 72.0,
+        "y0": 399.75,
+        "x1": 378.69,
+        "y1": 426.99
+      },
+      "label": null
+    }
+  ],
+  "warnings": []
+}
