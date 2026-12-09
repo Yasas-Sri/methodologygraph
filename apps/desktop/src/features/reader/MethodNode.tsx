@@ -1,7 +1,7 @@
 import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
 import { nodeChrome, TYPE_ICON } from "./encoding";
 import type { ViewNode } from "./graphView";
-import { NodeBadges } from "./NodeBadges";
+import { NodeBadges, PhaseChip } from "./NodeBadges";
 
 export type MethodNodeData = { view: ViewNode };
 export type MethodFlowNode = Node<MethodNodeData, "method">;
@@ -13,13 +13,17 @@ export function MethodNode({ data, selected }: NodeProps<MethodFlowNode>) {
   const Icon = TYPE_ICON[node.type];
   return (
     <div
-      className={`flex h-full w-full items-center gap-2 px-3 text-sm shadow-sm ${nodeChrome(node)} ${selected ? "ring-2 ring-sky-500 ring-offset-2" : ""}`}
+      className={`relative flex h-full w-full items-center gap-2 px-3 text-sm shadow-sm ${nodeChrome(node)} ${selected ? "ring-2 ring-sky-500 ring-offset-2" : ""}`}
       title={`${node.name} · ${node.type}${node.provenance === "inferred" ? " · inferred" : ""}`}
     >
       <Handle type="target" position={Position.Left} className={HANDLE} isConnectable={false} />
       <Icon className="size-4 shrink-0" aria-label={node.type} />
       <span className="line-clamp-2 min-w-0 flex-1 leading-tight">{node.name}</span>
-      <NodeBadges view={data.view} />
+      <NodeBadges view={data.view} phase={false} />
+      {/* Phase as a tab on the top border, so it never takes room from the name. */}
+      <span className="absolute -top-2 left-3">
+        <PhaseChip phase={node.phase} />
+      </span>
       <Handle type="source" position={Position.Right} className={HANDLE} isConnectable={false} />
     </div>
   );
