@@ -19,6 +19,7 @@ export interface ProjectSummary {
   name: string;
   path: string;
   paperTitle: string | null;
+  authors: string[];
   status: ProjectStatus;
   lastOpened: string | null;
 }
@@ -75,7 +76,15 @@ export interface Settings {
 
 export interface Backend {
   listProjects(): Promise<ProjectSummary[]>;
+  /** Native file dialog for a PDF; null if cancelled. */
+  pickPdf(): Promise<string | null>;
   createProject(name: string, pdfPath: string): Promise<ProjectSummary>;
+  /** "Build manually": start an empty graph (revision 1, manual_creation). */
+  createEmptyGraph(projectId: string): Promise<Graph>;
+  /** Drop from the library; the folder is deleted only with `deleteFiles`. */
+  removeProject(projectId: string, deleteFiles: boolean): Promise<void>;
+  /** Show the project folder in the system file manager. */
+  revealProject(projectId: string): Promise<void>;
   openProject(id: string): Promise<OpenProject>;
   applyEdits(projectId: string, ops: EditOp[]): Promise<ApplyResult>;
   /** Write the pending revision and release the project's graph (leaving the workspace). */

@@ -16,7 +16,8 @@ interface Highlight {
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph }) {
+/** `graph` is null before a project has one: the PDF still shows, with nothing to highlight. */
+export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph | null }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(2); // index into ZOOMS
@@ -56,7 +57,7 @@ export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph })
 
   // ui-spec §5: scroll to the page, draw the block rectangle, search the text for the quote.
   useEffect(() => {
-    const evidence = graph.evidence.find((e) => e.id === focusedEvidenceId);
+    const evidence = graph?.evidence.find((e) => e.id === focusedEvidenceId);
     if (!doc || !evidence) return;
     const page = evidence.page ?? evidence.bbox?.page ?? null;
     let cancelled = false;
@@ -101,7 +102,7 @@ export function PdfViewer({ bytes, graph }: { bytes: Uint8Array; graph: Graph })
   if (!doc) return <p className="p-4 text-sm text-neutral-500">Loading PDF…</p>;
 
   const onRegionClick = () => {
-    const owner = highlight && ownerOf(graph, highlight.evidence.id);
+    const owner = highlight && graph && ownerOf(graph, highlight.evidence.id);
     if (owner) select(owner);
   };
 

@@ -12,6 +12,7 @@ import type {
   Settings,
 } from "../Backend";
 import type { EditOp } from "../editOps";
+import type { Graph } from "../../types/generated/graph";
 
 export { isTauri };
 
@@ -48,6 +49,22 @@ function notYet(what: string): never {
 export class TauriBackend implements Backend {
   listProjects(): Promise<ProjectSummary[]> {
     return call("list_projects");
+  }
+
+  pickPdf(): Promise<string | null> {
+    return call("pick_pdf");
+  }
+
+  createEmptyGraph(projectId: string): Promise<Graph> {
+    return call("create_empty_graph", { projectId });
+  }
+
+  removeProject(projectId: string, deleteFiles: boolean): Promise<void> {
+    return call("remove_project", { projectId, deleteFiles });
+  }
+
+  revealProject(projectId: string): Promise<void> {
+    return call("reveal_project", { projectId });
   }
 
   createProject(name: string, pdfPath: string): Promise<ProjectSummary> {
