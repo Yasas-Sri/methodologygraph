@@ -1,16 +1,19 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: MethodGraph's own commands and the open-file dialog, nothing else.",
+  "description": "Main window: MethodGraph's own commands, nothing else (dialogs run on the Rust side).",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "dialog:allow-open",
     "allow-list-projects",
     "allow-create-project",
     "allow-open-project",
     "allow-apply-edits",
     "allow-close-project",
-    "allow-read-pdf-bytes"
+    "allow-read-pdf-bytes",
+    "allow-create-empty-graph",
+    "allow-remove-project",
+    "allow-reveal-project",
+    "allow-pick-pdf"
   ]
 }

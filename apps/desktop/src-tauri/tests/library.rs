@@ -128,3 +128,84 @@ fn errors_map_to_codes() {
         "bad_edit"
     );
 }
+
+#[test]
+fn build_manually_creates_revision_1_without_a_document() {
+    let data = tempfile::tempdir().unwrap();
+    let pdf = repo().join("fixtures/papers/hyre-sample/paper.pdf");
+    let mut lib = Library::open(data.path()).unwrap();
+    let p = lib.create("HyRe", &pdf).unwrap();
+    let suffix = p.id.trim_start_matches("p_");
+
+    let g = lib.create_empty_graph(&p.id).unwrap();
+    assert!(g.nodes.is_empty() && g.edges.is_empty());
+    assert_eq!(g.revision.number, 1);
+    assert_eq!(
+        serde_json::to_value(g.revision.reason).unwrap(),
+        "manual_creation"
+    );
+    assert_eq!(g.paper.title, "HyRe");
+    assert_eq!(g.paper.paper_id, format!("paper_{suffix}"));
+    assert_eq!(g.paper.document_id, format!("doc_{suffix}"));
+    assert_eq!(g.paper.source_sha256.len(), 64);
+    let revisions: Vec<_> = fs::read_dir(PathBuf::from(&p.path).join(REVISIONS_DIR))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(revisions, ["0001-manual_creation.json"]);
+
+    // The graph is usable and survives reopening; a second "Build manually" is refused.
+    let reopened = lib.open_project(&p.id).unwrap();
+    assert_eq!(reopened.graph.unwrap(), g);
+    assert_eq!(
+        code(lib.create_empty_graph(&p.id).unwrap_err()),
+        "has_graph"
+    );
+}
+
+#[test]
+fn build_manually_uses_the_parsed_document_when_there_is_one() {
+    let data = tempfile::tempdir().unwrap();
+    let mut lib = Library::open(data.path()).unwrap();
+    let p = lib
+        .create("x", &repo().join("fixtures/papers/hyre-sample/paper.pdf"))
+        .unwrap();
+    let dir = PathBuf::from(&p.path);
+    fs::create_dir_all(dir.join("document")).unwrap();
+    fs::copy(
+        repo().join("fixtures/papers/hyre-sample/normalized-document.json"),
+        dir.join(DOCUMENT_FILE),
+    )
+    .unwrap();
+
+    let g = lib.create_empty_graph(&p.id).unwrap();
+    assert_eq!(g.paper.document_id, "doc_hyre_sample");
+    assert!(g.paper.title.starts_with("HyRe:"));
+    assert_eq!(g.paper.authors, ["Ada Example", "Ben Sample"]);
+    assert_eq!(
+        lib.list().unwrap()[0].authors,
+        ["Ada Example", "Ben Sample"]
+    );
+}
+
+#[test]
+fn remove_keeps_files_unless_asked() {
+    let data = tempfile::tempdir().unwrap();
+    let mut lib = Library::open(data.path()).unwrap();
+    let pdf = repo().join("fixtures/papers/hyre-sample/paper.pdf");
+
+    let p = lib.create("HyRe", &pdf).unwrap();
+    lib.remove(&p.id, false).unwrap();
+    assert!(lib.list().unwrap().is_empty());
+    assert!(
+        PathBuf::from(&p.path).join("paper.pdf").is_file(),
+        "files kept"
+    );
+    fs::remove_dir_all(&p.path).unwrap();
+
+    let p = lib.create("HyRe", &pdf).unwrap();
+    lib.remove(&p.id, true).unwrap();
+    assert!(lib.list().unwrap().is_empty());
+    assert!(!PathBuf::from(&p.path).exists(), "files deleted");
+    assert_eq!(code(lib.remove(&p.id, true).unwrap_err()), "not_found");
+}

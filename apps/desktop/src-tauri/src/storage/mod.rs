@@ -16,7 +16,8 @@ pub enum IndexError {
 }
 
 /// Each entry upgrades the schema by one version (`PRAGMA user_version`). Append only.
-const MIGRATIONS: &[&str] = &["CREATE TABLE projects (
+const MIGRATIONS: &[&str] = &[
+    "CREATE TABLE projects (
         id           TEXT PRIMARY KEY,
         name         TEXT NOT NULL,
         path         TEXT NOT NULL UNIQUE,
@@ -26,7 +27,10 @@ const MIGRATIONS: &[&str] = &["CREATE TABLE projects (
         created_at   TEXT NOT NULL,
         last_opened  TEXT
     );
-    CREATE INDEX projects_by_hash ON projects (paper_sha256);"];
+    CREATE INDEX projects_by_hash ON projects (paper_sha256);",
+    // 2: authors for the library cards, a JSON array of strings.
+    "ALTER TABLE projects ADD COLUMN authors TEXT NOT NULL DEFAULT '[]';",
+];
 
 pub struct Index {
     conn: Connection,
@@ -71,12 +75,11 @@ impl Index {
     /// Most recently opened first, then newest.
     pub fn list(&self) -> Result<Vec<IndexEntry>, IndexError> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, name, path, paper_sha256, paper_title, status, created_at, last_opened
+            "SELECT id, name, path, paper_sha256, paper_title, status, created_at, last_opened, authors
              FROM projects ORDER BY last_opened IS NULL, last_opened DESC, created_at DESC, id",
         )?;
-        let rows = stmt.query_map([], row_to_raw)?;
-        rows.map(|r| r.map_err(IndexError::from).and_then(raw_to_entry))
-            .collect()
+        let rows = stmt.query_map([], row_to_entry)?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     pub fn get(&self, id: &str) -> Result<Option<IndexEntry>, IndexError> {
@@ -89,14 +92,19 @@ impl Index {
 
     fn find(&self, column: &str, value: &str) -> Result<Option<IndexEntry>, IndexError> {
         let sql = format!(
-            "SELECT id, name, path, paper_sha256, paper_title, status, created_at, last_opened
+            "SELECT id, name, path, paper_sha256, paper_title, status, created_at, last_opened, authors
              FROM projects WHERE {column} = ?1 LIMIT 1"
         );
         self.conn
-            .query_row(&sql, [value], row_to_raw)
-            .optional()?
-            .map(raw_to_entry)
-            .transpose()
+            .query_row(&sql, [value], row_to_entry)
+            .optional()
+            .map_err(IndexError::from)
+    }
+
+    pub fn remove(&self, id: &str) -> Result<(), IndexError> {
+        self.conn
+            .execute("DELETE FROM projects WHERE id = ?1", [id])?;
+        Ok(())
     }
 
     pub fn touch_opened(&self, id: &str, at: &str) -> Result<(), IndexError> {
@@ -135,10 +143,10 @@ impl Index {
 fn upsert_on(conn: &Connection, e: &IndexEntry) -> Result<(), IndexError> {
     let s = &e.summary;
     conn.execute(
-        "INSERT INTO projects (id, name, path, paper_sha256, paper_title, status, created_at, last_opened)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        "INSERT INTO projects (id, name, path, paper_sha256, paper_title, status, created_at, last_opened, authors)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT (id) DO UPDATE SET name = ?2, path = ?3, paper_sha256 = ?4, paper_title = ?5,
-           status = ?6, created_at = ?7, last_opened = COALESCE(?8, last_opened)",
+           status = ?6, created_at = ?7, last_opened = COALESCE(?8, last_opened), authors = ?9",
         params![
             s.id,
             s.name,
@@ -147,50 +155,35 @@ fn upsert_on(conn: &Connection, e: &IndexEntry) -> Result<(), IndexError> {
             s.paper_title,
             s.status.as_str(),
             e.created_at,
-            s.last_opened
+            s.last_opened,
+            serde_json::to_string(&s.authors).unwrap_or_else(|_| "[]".into())
         ],
     )?;
     Ok(())
 }
 
-type Raw = (
-    String,
-    String,
-    String,
-    String,
-    Option<String>,
-    String,
-    String,
-    Option<String>,
-);
-
-fn row_to_raw(r: &rusqlite::Row<'_>) -> rusqlite::Result<Raw> {
-    Ok((
-        r.get(0)?,
-        r.get(1)?,
-        r.get(2)?,
-        r.get(3)?,
-        r.get(4)?,
-        r.get(5)?,
-        r.get(6)?,
-        r.get(7)?,
-    ))
-}
-
-fn raw_to_entry(r: Raw) -> Result<IndexEntry, IndexError> {
-    let (id, name, path, paper_sha256, paper_title, status, created_at, last_opened) = r;
-    let status = ProjectStatus::parse(&status).ok_or(IndexError::BadStatus(status))?;
+fn row_to_entry(r: &rusqlite::Row<'_>) -> rusqlite::Result<IndexEntry> {
+    let status: String = r.get(5)?;
+    let status = ProjectStatus::parse(&status).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(
+            5,
+            rusqlite::types::Type::Text,
+            Box::new(IndexError::BadStatus(status)),
+        )
+    })?;
+    let authors: String = r.get(8)?;
     Ok(IndexEntry {
         summary: ProjectSummary {
-            id,
-            name,
-            path,
-            paper_title,
+            id: r.get(0)?,
+            name: r.get(1)?,
+            path: r.get(2)?,
+            paper_title: r.get(4)?,
+            authors: serde_json::from_str(&authors).unwrap_or_default(),
             status,
-            last_opened,
+            last_opened: r.get(7)?,
         },
-        paper_sha256,
-        created_at,
+        paper_sha256: r.get(3)?,
+        created_at: r.get(6)?,
     })
 }
 
@@ -205,6 +198,7 @@ mod tests {
                 name: format!("name {id}"),
                 path: format!("/p/{id}"),
                 paper_title: None,
+                authors: vec!["A. Author".into()],
                 status: ProjectStatus::Parsing,
                 last_opened: None,
             },
@@ -227,7 +221,7 @@ mod tests {
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
         assert_eq!(v, MIGRATIONS.len() as i64);
-        assert_eq!(again.list().unwrap().len(), 1);
+        assert_eq!(again.list().unwrap()[0].summary.authors, ["A. Author"]);
     }
 
     #[test]

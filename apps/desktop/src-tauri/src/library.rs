@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::graph::edit::EditOp;
 use crate::graph::revisions::{GraphStore, StoreError};
-use crate::graph::types::Graph;
+use crate::graph::types::{Graph, Paper};
 use crate::graph::validate::Issue;
 use crate::project::{self, OpenProject, PAPER_FILE, ProjectError, ProjectSummary};
 use crate::storage::{Index, IndexError};
@@ -25,6 +25,10 @@ pub enum LibraryError {
     Index(#[from] IndexError),
     #[error("project '{0}' has no graph yet")]
     NoGraph(String),
+    #[error("project '{0}' already has a graph")]
+    HasGraph(String),
+    #[error("refusing to delete {0}: it is not inside the projects folder")]
+    OutsideRoot(PathBuf),
 }
 
 pub struct Library {
@@ -109,6 +113,65 @@ impl Library {
                 tracing::error!("could not write the last revision of {id}: {e}");
             }
         }
+    }
+
+    /// Start an empty graph (revision 1, `manual_creation`). Without a parsed document the
+    /// paper ids derive from the project id (`p_x` → `paper_x`, `doc_x`) and the title is the
+    /// project name; the parser (P1-07) must write the same `document_id`.
+    pub fn create_empty_graph(&mut self, id: &str) -> Result<Graph, LibraryError> {
+        let dir = self.dir(id)?;
+        if GraphStore::open(&dir)?.is_some() {
+            return Err(LibraryError::HasGraph(id.into()));
+        }
+        let file = project::read_project_file(&dir)?;
+        let doc = project::open(&self.index, id)?.document;
+        let suffix = id.trim_start_matches("p_");
+        let meta = doc.as_ref().map(|d| &d.metadata);
+        let paper = Paper {
+            paper_id: format!("paper_{suffix}"),
+            title: meta.and_then(|m| m.title.clone()).unwrap_or(file.name),
+            authors: meta.map(|m| m.authors.clone()).unwrap_or_default(),
+            year: meta.and_then(|m| m.year),
+            arxiv_id: meta.and_then(|m| m.arxiv_id.clone()),
+            doi: meta.and_then(|m| m.doi.clone()),
+            source_sha256: file.paper.sha256,
+            document_id: doc
+                .map(|d| d.document_id)
+                .unwrap_or_else(|| format!("doc_{suffix}")),
+        };
+        let store = GraphStore::create_empty(&dir, paper)?;
+        let graph = store.graph().clone();
+        self.open.insert(id.to_string(), store);
+        Ok(graph)
+    }
+
+    /// Drop the project from the library; with `delete_files`, also delete its folder.
+    /// Without, the folder stays and a later index rebuild would list it again.
+    pub fn remove(&mut self, id: &str, delete_files: bool) -> Result<(), LibraryError> {
+        let dir = self.dir(id)?;
+        self.open.remove(id);
+        if delete_files {
+            // Only ever delete a direct child of the projects root.
+            let canonical = |p: &Path| {
+                fs::canonicalize(p).map_err(|source| ProjectError::Io {
+                    path: p.into(),
+                    source,
+                })
+            };
+            if canonical(&dir)?.parent() != Some(canonical(&self.root)?.as_path()) {
+                return Err(LibraryError::OutsideRoot(dir));
+            }
+            fs::remove_dir_all(&dir).map_err(|source| ProjectError::Io {
+                path: dir.clone(),
+                source,
+            })?;
+        }
+        self.index.remove(id)?;
+        Ok(())
+    }
+
+    pub fn project_dir(&self, id: &str) -> Result<PathBuf, LibraryError> {
+        self.dir(id)
     }
 
     pub fn pdf_bytes(&self, id: &str) -> Result<Vec<u8>, LibraryError> {

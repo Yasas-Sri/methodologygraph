@@ -7,6 +7,10 @@ const COMMANDS: &[&str] = &[
     "apply_edits",
     "close_project",
     "read_pdf_bytes",
+    "create_empty_graph",
+    "remove_project",
+    "reveal_project",
+    "pick_pdf",
 ];
 
 fn main() {

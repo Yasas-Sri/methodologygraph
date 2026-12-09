@@ -31,6 +31,7 @@ impl From<LibraryError> for CommandError {
             LibraryError::Project(ProjectError::Duplicate { .. }) => "duplicate",
             LibraryError::Project(ProjectError::NotFound(_)) => "not_found",
             LibraryError::NoGraph(_) => "no_graph",
+            LibraryError::HasGraph(_) => "has_graph",
             LibraryError::Store(StoreError::Edit(EditError::Invalid(_))) => "invalid_edit",
             LibraryError::Store(StoreError::Edit(_)) => "bad_edit",
             LibraryError::Project(ProjectError::Io { .. })
@@ -109,4 +110,52 @@ pub async fn read_pdf_bytes(
     project_id: String,
 ) -> Result<Response, CommandError> {
     Ok(Response::new(lock(&state)?.pdf_bytes(&project_id)?))
+}
+
+#[tauri::command]
+pub async fn create_empty_graph(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> Result<Graph, CommandError> {
+    Ok(lock(&state)?.create_empty_graph(&project_id)?)
+}
+
+#[tauri::command]
+pub async fn remove_project(
+    state: State<'_, AppState>,
+    project_id: String,
+    delete_files: bool,
+) -> Result<(), CommandError> {
+    Ok(lock(&state)?.remove(&project_id, delete_files)?)
+}
+
+#[tauri::command]
+pub async fn reveal_project(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> Result<(), CommandError> {
+    let dir = lock(&state)?.project_dir(&project_id)?;
+    tauri_plugin_opener::reveal_item_in_dir(&dir).map_err(|e| CommandError {
+        code: "io",
+        message: format!("could not show {}: {e}", dir.display()),
+    })
+}
+
+/// Native open dialog for a PDF; `None` if cancelled. Runs here so the UI needs no dialog
+/// permission of its own.
+#[tauri::command]
+pub async fn pick_pdf(app: tauri::AppHandle) -> Result<Option<PathBuf>, CommandError> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("PDF", &["pdf"])
+        .blocking_pick_file();
+    picked
+        .map(|p| p.into_path())
+        .transpose()
+        .map_err(|e| CommandError {
+            code: "io",
+            message: e.to_string(),
+        })
 }

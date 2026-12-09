@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-create-empty-graph"
+description = "Enables the create_empty_graph command without any pre-configured scope."
+commands.allow = ["create_empty_graph"]
+
+[[permission]]
+identifier = "deny-create-empty-graph"
+description = "Denies the create_empty_graph command without any pre-configured scope."
+commands.deny = ["create_empty_graph"]

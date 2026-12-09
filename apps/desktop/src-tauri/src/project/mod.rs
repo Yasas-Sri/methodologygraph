@@ -94,6 +94,7 @@ pub struct ProjectSummary {
     pub name: String,
     pub path: String,
     pub paper_title: Option<String>,
+    pub authors: Vec<String>,
     pub status: ProjectStatus,
     pub last_opened: Option<String>,
 }
@@ -248,15 +249,19 @@ fn write_project_file(dir: &Path, file: &ProjectFile) -> Result<(), ProjectError
     atomic_write(&path, &json).map_err(io(&path))
 }
 
-/// Read what the index needs from a project folder; status and title come from its files.
-pub fn read_entry(dir: &Path) -> Result<IndexEntry, ProjectError> {
+pub fn read_project_file(dir: &Path) -> Result<ProjectFile, ProjectError> {
     let path = dir.join(PROJECT_FILE);
-    let file: ProjectFile = read_json(&path)?.ok_or_else(|| {
+    read_json(&path)?.ok_or_else(|| {
         io(&path)(std::io::Error::new(
             std::io::ErrorKind::NotFound,
             "not a project folder",
         ))
-    })?;
+    })
+}
+
+/// Read what the index needs from a project folder; status and title come from its files.
+pub fn read_entry(dir: &Path) -> Result<IndexEntry, ProjectError> {
+    let file = read_project_file(dir)?;
     let document: Option<Document> = read_json(&dir.join(DOCUMENT_FILE))?;
     let has_graph = dir.join(GRAPH_FILE).is_file();
     Ok(IndexEntry {
@@ -264,6 +269,10 @@ pub fn read_entry(dir: &Path) -> Result<IndexEntry, ProjectError> {
             id: file.id,
             name: file.name,
             path: dir.to_string_lossy().into_owned(),
+            authors: document
+                .as_ref()
+                .map(|d| d.metadata.authors.clone())
+                .unwrap_or_default(),
             paper_title: document.and_then(|d| d.metadata.title),
             status: if has_graph {
                 ProjectStatus::Extracted

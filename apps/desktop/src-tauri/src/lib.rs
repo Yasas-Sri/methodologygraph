@@ -29,6 +29,10 @@ pub fn run() -> tauri::Result<()> {
             commands::apply_edits,
             commands::close_project,
             commands::read_pdf_bytes,
+            commands::create_empty_graph,
+            commands::remove_project,
+            commands::reveal_project,
+            commands::pick_pdf,
         ])
         .build(tauri::generate_context!())?;
     app.run(|app, event| {
