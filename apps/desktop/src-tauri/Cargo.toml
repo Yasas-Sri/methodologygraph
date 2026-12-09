@@ -24,6 +24,7 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 sha2 = "0.11.3"
 thiserror = "2.0.21"
 humantime = "2.4.0"
+tracing = "0.1.44"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
