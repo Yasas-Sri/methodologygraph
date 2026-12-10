@@ -3,7 +3,9 @@
 
 use std::fs;
 
-use methodgraph_lib::settings::{self, Parser, SETTINGS_FILE, Settings, SettingsError};
+use methodgraph_lib::settings::{
+    self, Parser, ProviderKind, SETTINGS_FILE, Settings, SettingsError, StructuredOutput,
+};
 
 #[test]
 fn defaults_when_missing_and_persist_across_restarts() {
@@ -94,4 +96,24 @@ fn invalid_values_are_refused() {
         );
     }
     assert!(!dir.path().join(SETTINGS_FILE).exists(), "nothing written");
+}
+
+#[test]
+fn anthropic_kind_round_trips_and_has_no_json_object_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = Settings::default();
+    s.provider.kind = ProviderKind::Anthropic;
+    s.provider.base_url = "https://api.anthropic.com".into();
+    s.provider.api_key_env = Some("ANTHROPIC_API_KEY".into());
+    s.provider.structured_output = StructuredOutput::JsonObject;
+    assert!(matches!(
+        settings::save(dir.path(), &s),
+        Err(SettingsError::Invalid(_))
+    ));
+
+    s.provider.structured_output = StructuredOutput::JsonSchema;
+    settings::save(dir.path(), &s).unwrap();
+    let on_disk = fs::read_to_string(dir.path().join(SETTINGS_FILE)).unwrap();
+    assert!(on_disk.contains("\"kind\": \"anthropic\""));
+    assert_eq!(settings::load(dir.path()), s);
 }

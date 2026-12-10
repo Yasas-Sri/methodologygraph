@@ -33,7 +33,10 @@ pub struct Provider {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProviderKind {
+    /// Chat completions: OpenAI, Gemini, OpenRouter, local servers… (ADR 0002, 0008).
     OpenaiCompatible,
+    /// Claude through Anthropic's native Messages API (ADR 0008).
+    Anthropic,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,6 +93,10 @@ impl Settings {
         }
         if p.model.trim().is_empty() {
             return bad("model must not be empty".into());
+        }
+        if p.kind == ProviderKind::Anthropic && p.structured_output == StructuredOutput::JsonObject
+        {
+            return bad("Anthropic has no JSON-object mode: use JSON schema or none".into());
         }
         if !(0.0..=2.0).contains(&p.temperature) {
             return bad("temperature must be between 0 and 2".into());
