@@ -47,13 +47,14 @@ _ROLES: list[tuple[str, re.Pattern[str]]] = [
     (role, re.compile(rf"\b(?:{pattern})", re.IGNORECASE))
     for role, pattern in [
         ("abstract", "abstract"),
+        ("other", "acknowledg"),
         ("references", "references|bibliography"),
         ("appendix", "appendi|supplementary"),
         ("related_work", "related work|background|prior work|literature"),
         ("introduction", "introduction|motivation"),
         ("experiments", "experiment|setup|implementation details|training details|evaluation|benchmark"),
         ("results", "result|ablation|analysis"),
-        ("method", "method|approach|model|architecture|framework|training|algorithm|proposed"),
+        ("method", "method|approach|model|architecture|framework|training|fine-?tun|pre-?train|algorithm|proposed"),
         ("discussion", "discussion|limitation"),
         ("conclusion", "conclusion|future work|summary"),
     ]

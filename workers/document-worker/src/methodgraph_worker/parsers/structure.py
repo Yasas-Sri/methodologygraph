@@ -12,6 +12,10 @@ from methodgraph_worker.parsers.text import level_of, normalize, role_of, slug, 
 
 CAPTION = re.compile(r"^(Figure|Fig\.|Table)\s*(\d+)\s*[:.]")
 EQ_NUMBER = re.compile(r"\((\d+)\)$")
+_SUBFIGURE = re.compile(r"^\([a-z]\)\s")
+# Subsections of these may take a more specific role from their own heading; others inherit.
+_SPECIALIZABLE = {"method", "other", "appendix"}
+_AFTER_BODY = {"experiments", "results", "discussion", "conclusion", "references", "appendix"}
 
 # Hints a parser may give; the builder can still reclassify (e.g. a "heading" that is a caption).
 Hint = (
@@ -58,8 +62,7 @@ class Builder:
         elif (m := CAPTION.match(text)) and hint in {"heading", "paragraph", "caption"}:
             kind, label = "caption", f"{'Table' if m.group(1) == 'Table' else 'Figure'} {m.group(2)}"
         elif hint == "heading":
-            self._open_section(text)
-            kind = "heading"
+            kind = self._heading(text, page)
         elif hint == "paragraph" and looks_like_equation(text):
             kind = "equation"
         elif self._current is None and hint == "paragraph":
@@ -83,14 +86,40 @@ class Builder:
             }
         )
 
-    def _open_section(self, text: str) -> None:
+    def _heading(self, text: str, page: int) -> str:
+        """Open a section for a real heading; returns the block kind. Parsers (Docling especially)
+        also call front matter and text inside figures "headings", so:
+        - before the first real section (numbered, Abstract or Introduction) a heading is front
+          matter: the first on page 1 is the title, the rest (authors, "Contents") are `other`;
+        - in a numbered paper, an unnumbered heading without a role keyword, or a subfigure
+          label "(a) ...", stays a heading block inside the current section."""
         number, heading = split_number(text, allow_letters=self._after_refs)
+        keyword = role_of(heading)
+        if not self.sections and number is None and keyword not in {"abstract", "introduction"}:
+            if page == 1 and not self.title_parts:
+                self.title_parts.append(text)
+            return "other"
+        numbered_paper = any(s.number for s in self.sections)
+        if number is None and (_SUBFIGURE.match(text) or (numbered_paper and keyword is None)):
+            return "heading"
+        self._open_section(number, heading, keyword)
+        return "heading"
+
+    def _open_section(self, number: str | None, heading: str, keyword: str | None) -> None:
         level = level_of(number)
         parent = next((s for s in reversed(self.sections) if s.level < level), None)
-        role = role_of(heading)
-        if self._after_refs and role is None and (number is None or number[0].isalpha()):
-            role = "appendix"
-        role = role or (parent.role if parent else "other")
+        if parent and parent.role not in _SPECIALIZABLE:
+            role = parent.role  # "2.2 Prior approaches" under Background stays related_work
+        elif keyword:
+            role = keyword
+        elif self._after_refs:
+            role = "appendix"  # "A Hyperparameters", "8 Open Source SAE Suite List"
+        elif parent:
+            role = parent.role
+        elif number and self._in_body():
+            role = "method"  # a top-level section between the introduction and the experiments
+        else:
+            role = "other"
         self._after_refs = self._after_refs or role == "references"
         sid = "sec_" + (number.lower().replace(".", "_") if number else slug(heading))
         while sid in self._used:
@@ -98,6 +127,11 @@ class Builder:
         self._used.add(sid)
         self._current = Section(sid, heading, number, level, parent.id if parent else None, role)
         self.sections.append(self._current)
+
+    def _in_body(self) -> bool:
+        """After the introduction/background and before experiments, results and the end matter."""
+        roles = {s.role for s in self.sections if s.level == 1}
+        return bool(roles & {"introduction", "related_work"}) and not roles & _AFTER_BODY
 
     def document(
         self,

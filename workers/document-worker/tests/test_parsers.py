@@ -190,4 +190,83 @@ def test_heading_numbers_and_roles() -> None:
     assert role_of("Model Architecture") == "method"
     assert role_of("Related Work") == "related_work"
     assert role_of("Ablation Study") == "results"
+    assert role_of("Fine-Tuning") == "method"
+    assert role_of("Pre-training Objective") == "method"
     assert role_of("Listwise Reranking") is None
+
+
+def _outline(items: list[tuple[str, str]]) -> list[tuple[str | None, str, str]]:
+    """Feed (hint, text) items on page 1 through the Builder; return (number, heading, role)."""
+    from methodgraph_worker.parsers.structure import Builder
+
+    b = Builder()
+    for hint, text in items:
+        b.add(hint, text, 1, None)
+    return [(s.number, s.heading, s.role) for s in b.sections]
+
+
+def test_front_matter_headings_are_not_sections() -> None:
+    from methodgraph_worker.parsers.structure import Builder
+
+    b = Builder()
+    for hint, text in [
+        ("heading", "Cross-Model KV Cache Transfer: A Closed-Form Linear Mapping"),  # has "Model"
+        ("heading", "Ada Example Ben Sample"),
+        ("heading", "Contents"),
+        ("heading", "Abstract"),
+        ("paragraph", "We map caches."),
+    ]:
+        b.add(hint, text, 1, None)
+    assert b.title_parts == ["Cross-Model KV Cache Transfer: A Closed-Form Linear Mapping"]
+    assert [s.heading for s in b.sections] == ["Abstract"]
+    assert [blk["kind"] for blk in b.blocks] == ["other", "other", "other", "heading", "paragraph"]
+
+
+def test_figure_text_called_heading_stays_in_its_section() -> None:
+    outline = _outline(
+        [
+            ("heading", "1 Introduction"),
+            ("heading", "2 Method"),
+            ("heading", "(a) Unbounded loop: context tax compounds"),
+            ("heading", "Isolation"),
+            ("heading", "2.1 Details"),
+            ("heading", "Acknowledgments"),
+            ("heading", "References"),
+        ]
+    )
+    assert [h for _, h, _ in outline] == ["Introduction", "Method", "Details", "Acknowledgments", "References"]
+    assert outline[3] == (None, "Acknowledgments", "other")
+
+
+def test_unnamed_body_sections_are_method_and_subsections_inherit() -> None:
+    outline = _outline(
+        [
+            ("heading", "1 Introduction"),
+            ("heading", "1.3 Harness and Model, Tuned Together"),
+            ("heading", "2 Background and Related Work"),
+            ("heading", "2.2 Prior approaches"),
+            ("heading", "3 Mapper design"),
+            ("heading", "3.1 Per-head ridge regression"),
+            ("heading", "3.2 Training details"),
+            ("heading", "4 Experiments"),
+            ("heading", "4.2 Main results"),
+            ("heading", "5 Leftovers"),
+            ("heading", "References"),
+            ("heading", "8 Open Source SAE Suite List"),
+        ]
+    )
+    roles = {h: r for _, h, r in outline}
+    assert roles == {
+        "Introduction": "introduction",
+        "Harness and Model, Tuned Together": "introduction",
+        "Background and Related Work": "related_work",
+        "Prior approaches": "related_work",
+        "Mapper design": "method",
+        "Per-head ridge regression": "method",
+        "Training details": "experiments",
+        "Experiments": "experiments",
+        "Main results": "experiments",
+        "Leftovers": "other",
+        "References": "references",
+        "Open Source SAE Suite List": "appendix",
+    }

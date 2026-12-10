@@ -21,7 +21,6 @@ from methodgraph_worker.parsers.base import (
     pdf_no_text,
 )
 from methodgraph_worker.parsers.structure import Builder, pdf_metadata
-from methodgraph_worker.parsers.text import role_of, split_number
 from methodgraph_worker.protocol import Cancelled
 
 # Docling label → block hint; labels not listed (page headers/footers, form fields) are dropped.
@@ -119,10 +118,5 @@ class DoclingParser:
                 text = item.text or item.orig  # .text is filled only by formula enrichment
             else:
                 text = getattr(item, "text", "")
-            # Docling sometimes calls the paper title a section header: the first, unnumbered,
-            # keyword-less header before anything else is the title.
-            if hint == "heading" and not b.blocks and split_number(text, allow_letters=False)[0] is None:
-                if role_of(text) is None:
-                    hint = "title"
             bb = prov.bbox.to_top_left_origin(doc.pages[prov.page_no].size.height)
             b.add(hint, text, prov.page_no, (bb.l, bb.t, bb.r, bb.b))
