@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ProjectStatus, ProjectSummary } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
+import { RemoteBadge } from "../settings/RemoteBadge";
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
   parsing: "bg-amber-100 text-amber-900",
@@ -19,7 +20,13 @@ export function nameFromPath(path: string): string {
   return file.replace(/\.pdf$/i, "") || "Untitled";
 }
 
-export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
+export function LibraryScreen({
+  onOpen,
+  onSettings,
+}: {
+  onOpen: (id: string) => void;
+  onSettings: () => void;
+}) {
   const backend = useBackend();
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,9 +75,17 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
       <header className="flex items-center gap-3 border-b bg-white px-4 py-2">
         <h1 className="text-base font-semibold">MethodGraph</h1>
         <span className="text-sm text-neutral-500">Library</span>
+        <RemoteBadge />
         <button
           type="button"
-          className="ml-auto rounded bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="ml-auto text-sm text-neutral-600 hover:underline"
+          onClick={onSettings}
+        >
+          Settings
+        </button>
+        <button
+          type="button"
+          className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
           disabled={busy}
           onClick={() => void newProject()}
         >

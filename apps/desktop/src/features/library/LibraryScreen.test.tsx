@@ -7,7 +7,7 @@ import { LibraryScreen, nameFromPath } from "./LibraryScreen";
 function renderLibrary(backend = new MockBackend(), onOpen = vi.fn()) {
   render(
     <BackendProvider backend={backend}>
-      <LibraryScreen onOpen={onOpen} />
+      <LibraryScreen onOpen={onOpen} onSettings={vi.fn()} />
     </BackendProvider>,
   );
   return { backend, onOpen };

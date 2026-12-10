@@ -87,7 +87,7 @@ export class TauriBackend implements Backend {
     return new Uint8Array(await call<ArrayBuffer>("read_pdf_bytes", { projectId }));
   }
 
-  // The rest arrive with their tasks (parsing P1-07, extraction P3, settings P1-05, export P4).
+  // The rest arrive with their tasks (parsing P2, extraction P3, export P5).
   async startParse(): Promise<JobId> {
     return notYet("Parsing");
   }
@@ -112,11 +112,11 @@ export class TauriBackend implements Backend {
     return notYet("Export");
   }
 
-  async getSettings(): Promise<Settings> {
-    return notYet("Settings");
+  getSettings(): Promise<Settings> {
+    return call("get_settings");
   }
 
-  async saveSettings(): Promise<void> {
-    return notYet("Settings");
+  saveSettings(settings: Settings): Promise<void> {
+    return call("save_settings", { settings });
   }
 }

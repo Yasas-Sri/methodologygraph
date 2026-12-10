@@ -10,6 +10,7 @@ import { useReaderStore } from "../reader/readerStore";
 import type { OpenProject } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
+import { RemoteBadge } from "../settings/RemoteBadge";
 
 const TABS = ["Graph", "Reproducibility", "Notation", "Outline"] as const;
 type Tab = (typeof TABS)[number];
@@ -79,6 +80,7 @@ export function Workspace({
             {project.project.paperTitle ?? project.project.name}
           </span>
         )}
+        <RemoteBadge />
       </header>
       {error && <p className="p-4 text-red-700">{error}</p>}
       {project && (
