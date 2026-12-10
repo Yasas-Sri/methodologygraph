@@ -7,7 +7,7 @@ export type WorkerMessage = Request | Progress | Result | Error;
 export type Request = {
   kind: "request";
   id: RequestId;
-  method: "health" | "parse_document" | "extract_graph" | "cancel" | "shutdown";
+  method: "health" | "parse_document" | "extract_graph" | "test_provider" | "cancel" | "shutdown";
   params: {
     [k: string]: unknown;
   };

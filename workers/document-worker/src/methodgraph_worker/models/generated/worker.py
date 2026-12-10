@@ -15,6 +15,7 @@ class Method(Enum):
     health = "health"
     parse_document = "parse_document"
     extract_graph = "extract_graph"
+    test_provider = "test_provider"
     cancel = "cancel"
     shutdown = "shutdown"
 
@@ -73,6 +74,33 @@ class Error(BaseModel):
     message: str
     retryable: bool
     details: dict[str, Any] | None = None
+
+
+class Kind(Enum):
+    openai_compatible = "openai_compatible"
+    anthropic = "anthropic"
+    replay = "replay"
+
+
+class StructuredOutput(Enum):
+    json_schema = "json_schema"
+    json_object = "json_object"
+    none = "none"
+
+
+class Provider(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind
+    base_url: str
+    model: str
+    api_key_env: str | None = Field(None, description="Name of env var holding the key. Never the key itself.")
+    temperature: float | None = Field(None, description="Not sent for anthropic.", ge=0.0, le=2.0)
+    max_tokens: int | None = Field(None, ge=1)
+    structured_output: StructuredOutput | None = None
+    replay_dir: str | None = Field(None, description="replay kind: directory with provider.json and recorded responses")
+    timeout_s: float | None = Field(None, description="Per-request timeout; default 120", gt=0.0)
 
 
 class WorkerMessage(RootModel[Request | Progress | Result | Error]):

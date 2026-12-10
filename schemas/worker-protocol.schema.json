@@ -4,36 +4,88 @@
   "title": "MethodGraph worker protocol message",
   "description": "One JSON object per line (JSON Lines) over the Python worker's stdin/stdout. Rust sends requests; the worker sends events. stderr is free-form logs only. See docs/architecture.md section 5.",
   "oneOf": [
-    { "$ref": "#/$defs/request" },
-    { "$ref": "#/$defs/progress" },
-    { "$ref": "#/$defs/result" },
-    { "$ref": "#/$defs/error" }
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/progress"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
   ],
   "$defs": {
-    "request_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
     "request": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "method", "params"],
+      "required": [
+        "kind",
+        "id",
+        "method",
+        "params"
+      ],
       "properties": {
-        "kind": { "const": "request" },
-        "id": { "$ref": "#/$defs/request_id" },
-        "method": { "enum": ["health", "parse_document", "extract_graph", "cancel", "shutdown"] },
-        "params": { "type": "object" }
+        "kind": {
+          "const": "request"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "method": {
+          "enum": [
+            "health",
+            "parse_document",
+            "extract_graph",
+            "test_provider",
+            "cancel",
+            "shutdown"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "method": { "const": "parse_document" } } },
+          "if": {
+            "properties": {
+              "method": {
+                "const": "parse_document"
+              }
+            }
+          },
           "then": {
             "properties": {
               "params": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["pdf_path", "output_path", "parser"],
+                "required": [
+                  "pdf_path",
+                  "output_path",
+                  "parser"
+                ],
                 "properties": {
-                  "pdf_path": { "type": "string" },
-                  "output_path": { "type": "string", "description": "Where to write normalized-document.json" },
-                  "parser": { "enum": ["docling", "pymupdf"] },
+                  "pdf_path": {
+                    "type": "string"
+                  },
+                  "output_path": {
+                    "type": "string",
+                    "description": "Where to write normalized-document.json"
+                  },
+                  "parser": {
+                    "enum": [
+                      "docling",
+                      "pymupdf"
+                    ]
+                  },
                   "document_id": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9_]*$",
@@ -46,36 +98,55 @@
           }
         },
         {
-          "if": { "properties": { "method": { "const": "extract_graph" } } },
+          "if": {
+            "properties": {
+              "method": {
+                "const": "extract_graph"
+              }
+            }
+          },
           "then": {
             "properties": {
               "params": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["document_path", "output_path", "run_id", "provider"],
+                "required": [
+                  "document_path",
+                  "output_path",
+                  "run_id",
+                  "provider"
+                ],
                 "properties": {
-                  "document_path": { "type": "string" },
-                  "output_path": { "type": "string", "description": "Where to write the raw extraction run JSON (not the validated graph)" },
-                  "run_id": { "type": "string" },
-                  "cache_dir": { "type": ["string", "null"] },
+                  "document_path": {
+                    "type": "string"
+                  },
+                  "output_path": {
+                    "type": "string",
+                    "description": "Where to write the raw extraction run JSON (not the validated graph)"
+                  },
+                  "run_id": {
+                    "type": "string"
+                  },
+                  "cache_dir": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "provider": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["kind", "base_url", "model"],
-                    "properties": {
-                      "kind": { "enum": ["openai_compatible", "replay"] },
-                      "base_url": { "type": "string" },
-                      "model": { "type": "string" },
-                      "api_key_env": { "type": ["string", "null"], "description": "Name of env var holding the key. Never the key itself." },
-                      "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
-                      "max_tokens": { "type": "integer", "minimum": 1 },
-                      "structured_output": { "enum": ["json_schema", "json_object", "none"] },
-                      "replay_dir": { "type": ["string", "null"] }
-                    }
+                    "$ref": "#/$defs/provider"
                   },
                   "stages": {
                     "type": "array",
-                    "items": { "enum": ["select_passages", "extract_nodes", "merge_nodes", "extract_edges", "extract_reproducibility"] }
+                    "items": {
+                      "enum": [
+                        "select_passages",
+                        "extract_nodes",
+                        "merge_nodes",
+                        "extract_edges",
+                        "extract_reproducibility"
+                      ]
+                    }
                   }
                 }
               }
@@ -83,14 +154,52 @@
           }
         },
         {
-          "if": { "properties": { "method": { "const": "cancel" } } },
+          "if": {
+            "properties": {
+              "method": {
+                "const": "cancel"
+              }
+            }
+          },
           "then": {
             "properties": {
               "params": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["target_id"],
-                "properties": { "target_id": { "$ref": "#/$defs/request_id" } }
+                "required": [
+                  "target_id"
+                ],
+                "properties": {
+                  "target_id": {
+                    "$ref": "#/$defs/request_id"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "test_provider"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "provider"
+                ],
+                "description": "Send one tiny request. Result: {model, latency_ms, reply}.",
+                "properties": {
+                  "provider": {
+                    "$ref": "#/$defs/provider"
+                  }
+                }
               }
             }
           }
@@ -100,42 +209,161 @@
     "progress": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "stage", "current", "total", "message"],
+      "required": [
+        "kind",
+        "id",
+        "stage",
+        "current",
+        "total",
+        "message"
+      ],
       "properties": {
-        "kind": { "const": "progress" },
-        "id": { "$ref": "#/$defs/request_id" },
-        "stage": { "type": "string" },
-        "current": { "type": "integer", "minimum": 0 },
-        "total": { "type": ["integer", "null"], "minimum": 0 },
-        "message": { "type": "string" }
+        "kind": {
+          "const": "progress"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "current": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
       }
     },
     "result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "result"],
+      "required": [
+        "kind",
+        "id",
+        "result"
+      ],
       "properties": {
-        "kind": { "const": "result" },
-        "id": { "$ref": "#/$defs/request_id" },
-        "result": { "type": "object" }
+        "kind": {
+          "const": "result"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "result": {
+          "type": "object"
+        }
       }
     },
     "error": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "code", "message", "retryable"],
+      "required": [
+        "kind",
+        "id",
+        "code",
+        "message",
+        "retryable"
+      ],
       "properties": {
-        "kind": { "const": "error" },
-        "id": { "$ref": "#/$defs/request_id" },
+        "kind": {
+          "const": "error"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
         "code": {
           "enum": [
-            "bad_request", "file_not_found", "pdf_encrypted", "pdf_no_text", "parser_failed",
-            "provider_unreachable", "provider_error", "invalid_model_output", "cancelled", "internal"
+            "bad_request",
+            "file_not_found",
+            "pdf_encrypted",
+            "pdf_no_text",
+            "parser_failed",
+            "provider_unreachable",
+            "provider_error",
+            "invalid_model_output",
+            "cancelled",
+            "internal"
           ]
         },
-        "message": { "type": "string" },
-        "retryable": { "type": "boolean" },
-        "details": { "type": "object" }
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "details": {
+          "type": "object"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "base_url",
+        "model"
+      ],
+      "description": "Model provider settings (ADR 0008), built by Rust from settings.json. Never contains a key.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "openai_compatible",
+            "anthropic",
+            "replay"
+          ]
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "api_key_env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name of env var holding the key. Never the key itself."
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Not sent for anthropic."
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "structured_output": {
+          "enum": [
+            "json_schema",
+            "json_object",
+            "none"
+          ]
+        },
+        "replay_dir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "replay kind: directory with provider.json and recorded responses"
+        },
+        "timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Per-request timeout; default 120"
+        }
       }
     }
   }
