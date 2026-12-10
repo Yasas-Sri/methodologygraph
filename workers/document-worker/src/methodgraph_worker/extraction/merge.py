@@ -96,6 +96,17 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:40].rstrip("_") or "node"
 
 
+def new_id(node_type: str, name: str, used: set[str]) -> str:
+    """`<type-prefix>_<slug>`, with `_2`, `_3` when taken; adds the id to `used`."""
+    base = f"{PREFIX.get(node_type, node_type)}_{_slug(name)}"
+    node_id, n = base, 1
+    while node_id in used:
+        n += 1
+        node_id = f"{base}_{n}"
+    used.add(node_id)
+    return node_id
+
+
 def merge(candidates: list[dict[str, Any]]) -> MergeResult:
     groups: list[_Group] = []
     for c in candidates:
@@ -117,13 +128,7 @@ def merge(candidates: list[dict[str, Any]]) -> MergeResult:
     used: set[str] = set()
     for g in groups:
         _flag_conflicts(g.node)
-        base = f"{PREFIX.get(g.node['type'], g.node['type'])}_{_slug(g.node['name'])}"
-        node_id, n = base, 1
-        while node_id in used:
-            n += 1
-            node_id = f"{base}_{n}"
-        used.add(node_id)
-        result.nodes.append({"id": node_id, **g.node})
+        result.nodes.append({"id": new_id(g.node["type"], g.node["name"], used), **g.node})
 
     for i, a in enumerate(result.nodes):
         for b in result.nodes[i + 1 :]:
