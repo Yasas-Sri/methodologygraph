@@ -64,7 +64,8 @@ class LLMRequest:
 
 
 class Provider(Protocol):
-    config: ProviderConfig
+    @property
+    def config(self) -> ProviderConfig: ...
 
     def complete(self, req: LLMRequest) -> str:
         """The model's raw response text. Validating it is the caller's job (rule 3)."""

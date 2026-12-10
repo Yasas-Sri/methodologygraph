@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from methodgraph_worker.extraction.pipeline import run_extraction
 from methodgraph_worker.fsutil import write_json_atomic
 from methodgraph_worker.parsers import DoclingParser, Parser, PyMuPDFParser, dump
 from methodgraph_worker.protocol import Handler, JobContext, WorkerError
@@ -57,4 +58,40 @@ def test_provider(params: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
     return {"model": cfg.model, "latency_ms": round((time.monotonic() - start) * 1000), "reply": reply[:200]}
 
 
-HANDLERS: dict[str, Handler] = {"parse_document": parse_document, "test_provider": test_provider}
+class ExtractParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_path: Path
+    output_path: Path  # graph.candidate.json; run.json and the raw logs go next to it
+    run_id: str
+    provider: ProviderConfig
+    cache_dir: Path | None = None
+    stages: list[str] | None = None  # accepted; a partial run (resume from a stage) isn't implemented yet
+
+
+def extract_graph(params: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
+    try:
+        p = ExtractParams.model_validate(params)
+    except ValidationError as e:
+        raise WorkerError("bad_request", f"Invalid extract_graph params: {e.errors()[0]['msg']}") from e
+    run = run_extraction(
+        p.document_path,
+        p.output_path,
+        p.run_id,
+        make_provider(p.provider),
+        p.cache_dir,
+        ctx.progress,
+        ctx.cancelled,
+    )
+    return {
+        "output_path": str(p.output_path),
+        "calls": run["calls"],
+        "cache_hits": run["cache_hits"],
+        "failed_quotes": run["quotes"]["failed"],
+    }
+
+
+HANDLERS: dict[str, Handler] = {
+    "parse_document": parse_document,
+    "extract_graph": extract_graph,
+    "test_provider": test_provider,
+}

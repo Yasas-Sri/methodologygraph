@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from methodgraph_worker.fsutil import write_json_atomic
-from methodgraph_worker.providers.base import LLMRequest, Provider, cache_key
+from methodgraph_worker.providers.base import LLMRequest, Provider, ProviderConfig, cache_key
 
 
 def read_entry(directory: Path, key: str) -> str | None:
@@ -46,7 +46,7 @@ class CachedProvider:
     cache_hits: int = 0
 
     @property
-    def config(self):  # noqa: ANN201 - same as the wrapped provider's
+    def config(self) -> ProviderConfig:
         return self.provider.config
 
     def complete(self, req: LLMRequest) -> str:
