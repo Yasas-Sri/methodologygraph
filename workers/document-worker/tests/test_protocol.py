@@ -228,3 +228,33 @@ def test_closing_stdin_stops_the_worker() -> None:
     assert not p.thread.is_alive()
     _, end = p.until_terminal("j1")
     assert end["code"] == "cancelled"
+
+
+def test_test_jobs_only_with_the_env_var() -> None:
+    req = json.dumps({"kind": "request", "id": "p1", "method": "parse_document", "params": {"ticks": 1}}) + "\n"
+
+    def last_event(env: dict[str, str]) -> dict[str, Any]:
+        """Send one request and keep stdin open until its terminal event (EOF would cancel it)."""
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "methodgraph_worker"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+            env=env,
+        )
+        assert proc.stdin and proc.stdout
+        proc.stdin.write(req)
+        proc.stdin.flush()
+        while (event := json.loads(proc.stdout.readline()))["kind"] == "progress":
+            pass
+        proc.stdin.close()
+        proc.wait(timeout=10)
+        return event
+
+    base = {k: v for k, v in os.environ.items() if k != "METHODGRAPH_WORKER_TEST_JOBS"}
+    assert last_event(base)["code"] == "bad_request"
+    assert last_event({**base, "METHODGRAPH_WORKER_TEST_JOBS": "1"}) == {
+        "kind": "result",
+        "id": "p1",
+        "result": {"ticks": 1},
+    }

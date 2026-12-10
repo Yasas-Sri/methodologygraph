@@ -1,8 +1,10 @@
 import argparse
+import os
 import sys
 
 from methodgraph_worker import __version__
-from methodgraph_worker.protocol import Worker
+from methodgraph_worker.protocol import Handler, Worker
+from methodgraph_worker.protocol.testing import ENV_VAR, TEST_HANDLERS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,7 +18,10 @@ def main(argv: list[str] | None = None) -> int:
     # debug output) goes to stderr, which Rust stores in logs/worker.log.
     protocol_out = sys.stdout
     sys.stdout = sys.stderr
-    Worker(protocol_out).run(sys.stdin)
+    handlers: dict[str, Handler] = {}
+    if os.environ.get(ENV_VAR) == "1":
+        handlers.update(TEST_HANDLERS)
+    Worker(protocol_out, handlers).run(sys.stdin)
     return 0
 
 
