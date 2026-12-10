@@ -85,3 +85,34 @@ test("backend validation errors are shown", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("variable *name*");
 });
+
+test("the Anthropic preset fills kind, URL and key variable; JSON-object mode is unavailable", async () => {
+  const backend = await openSettings();
+  fireEvent.change(screen.getByLabelText("Structured output"), {
+    target: { value: "json_object" },
+  });
+  fireEvent.change(screen.getByLabelText("Preset"), { target: { value: "Anthropic (Claude)" } });
+
+  expect(screen.getByLabelText("API type")).toHaveValue("anthropic");
+  expect(screen.getByLabelText(/^Base URL/)).toHaveValue("https://api.anthropic.com");
+  expect(screen.getByLabelText(/^API key environment variable/)).toHaveValue("ANTHROPIC_API_KEY");
+  expect(screen.getByLabelText("Structured output")).toHaveValue("json_schema");
+  expect(screen.getByRole("option", { name: "JSON object" })).toBeDisabled();
+  expect(screen.getByLabelText("Temperature")).toBeDisabled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use remote endpoint" }));
+  await waitFor(async () =>
+    expect(await backend.getSettings()).toMatchObject({
+      provider: { kind: "anthropic", api_key_env: "ANTHROPIC_API_KEY" },
+    }),
+  );
+});
+
+test("the Ollama preset is local and needs no key", async () => {
+  await openSettings();
+  fireEvent.change(screen.getByLabelText("Preset"), { target: { value: "Ollama (local)" } });
+  expect(screen.getByLabelText("API type")).toHaveValue("openai_compatible");
+  expect(screen.getByLabelText(/^API key environment variable/)).toHaveValue("");
+  expect(screen.queryByText(/Remote endpoint/)).toBeNull();
+});

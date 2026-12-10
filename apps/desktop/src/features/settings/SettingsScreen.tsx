@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Parser, Settings } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
+import { PRESETS, applyPreset } from "./presets";
 import { RemoteBadge } from "./RemoteBadge";
 import { hostOf, isRemote } from "./remote";
 import { useSettingsStore } from "./settingsStore";
@@ -58,7 +59,45 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       </header>
       <form className="mx-auto flex max-w-xl flex-col gap-4 p-6" onSubmit={onSubmit}>
         <fieldset className="flex flex-col gap-3 rounded border bg-white p-4">
-          <legend className="px-1 text-sm font-semibold">Language model (OpenAI-compatible)</legend>
+          <legend className="px-1 text-sm font-semibold">Language model</legend>
+          <label className="flex flex-col gap-1 text-sm">
+            Preset
+            <select
+              className={FIELD}
+              value=""
+              onChange={(e) => {
+                const preset = PRESETS.find((p) => p.label === e.target.value);
+                if (preset) setDraft({ ...draft, provider: applyPreset(draft.provider, preset) });
+              }}
+            >
+              <option value="">Fill in from a preset…</option>
+              {PRESETS.map((p) => (
+                <option key={p.label} value={p.label}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            API type
+            <select
+              className={FIELD}
+              value={draft.provider.kind}
+              onChange={(e) => {
+                const kind = e.target.value as Settings["provider"]["kind"];
+                const structured_output =
+                  kind === "anthropic" && draft.provider.structured_output === "json_object"
+                    ? "json_schema"
+                    : draft.provider.structured_output;
+                provider({ kind, structured_output });
+              }}
+            >
+              <option value="openai_compatible">
+                OpenAI-compatible (OpenAI, Gemini, Ollama, …)
+              </option>
+              <option value="anthropic">Anthropic (Claude, native API)</option>
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-sm">
             Base URL
             <input
@@ -102,6 +141,12 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
                 max={2}
                 step={0.1}
                 className={FIELD}
+                disabled={draft.provider.kind === "anthropic"}
+                title={
+                  draft.provider.kind === "anthropic"
+                    ? "Not sent to Anthropic: current Claude models don't accept it"
+                    : undefined
+                }
                 value={draft.provider.temperature}
                 onChange={(e) => provider({ temperature: e.target.valueAsNumber || 0 })}
               />
@@ -126,7 +171,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
               onChange={(e) => provider({ structured_output: e.target.value as StructuredOutput })}
             >
               <option value="json_schema">JSON schema (best, if the server supports it)</option>
-              <option value="json_object">JSON object</option>
+              <option value="json_object" disabled={draft.provider.kind === "anthropic"}>
+                JSON object
+              </option>
               <option value="none">None (prompt only)</option>
             </select>
           </label>

@@ -62,7 +62,8 @@ export interface MergeReport {
 /** App settings (architecture.md §12). Holds the *name* of the API-key env var, never a key. */
 export interface Settings {
   provider: {
-    kind: "openai_compatible";
+    /** ADR 0008: chat-completions endpoints, or Claude's native Messages API. */
+    kind: "openai_compatible" | "anthropic";
     base_url: string;
     model: string;
     api_key_env: string | null;
