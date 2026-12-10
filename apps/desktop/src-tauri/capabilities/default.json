@@ -14,6 +14,8 @@
     "allow-create-empty-graph",
     "allow-remove-project",
     "allow-reveal-project",
-    "allow-pick-pdf"
+    "allow-pick-pdf",
+    "allow-get-settings",
+    "allow-save-settings"
   ]
 }

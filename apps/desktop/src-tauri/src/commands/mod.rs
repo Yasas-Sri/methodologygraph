@@ -14,8 +14,12 @@ use crate::graph::types::Graph;
 use crate::graph::validate::Issue;
 use crate::library::{Library, LibraryError};
 use crate::project::{OpenProject, ProjectError, ProjectSummary};
+use crate::settings::{self, Settings, SettingsError};
 
 pub type AppState = Mutex<Library>;
+
+/// Folder holding `settings.json` (the app config dir).
+pub struct ConfigDir(pub PathBuf);
 
 /// Matches `BackendError` in `src/lib/backend/tauri/TauriBackend.ts`.
 #[derive(Debug, Serialize)]
@@ -158,4 +162,23 @@ pub async fn pick_pdf(app: tauri::AppHandle) -> Result<Option<PathBuf>, CommandE
             code: "io",
             message: e.to_string(),
         })
+}
+
+#[tauri::command]
+pub async fn get_settings(dir: State<'_, ConfigDir>) -> Result<Settings, CommandError> {
+    Ok(settings::load(&dir.0))
+}
+
+#[tauri::command]
+pub async fn save_settings(
+    dir: State<'_, ConfigDir>,
+    settings: Settings,
+) -> Result<(), CommandError> {
+    settings::save(&dir.0, &settings).map_err(|e| CommandError {
+        code: match e {
+            SettingsError::Invalid(_) => "invalid_settings",
+            SettingsError::Io { .. } => "io",
+        },
+        message: e.to_string(),
+    })
 }

@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "remove_project",
     "reveal_project",
     "pick_pdf",
+    "get_settings",
+    "save_settings",
 ];
 
 fn main() {
