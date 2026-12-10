@@ -15,7 +15,7 @@ MethodGraph is a local-first desktop app (Tauri + React + Rust, with a Python wo
 - **Missing details** flagged per component, plus a **reproducibility checklist** (found / partial / not found).
 - **One click from any claim to the highlighted passage** in the PDF. Inferred content is visibly marked.
 - Editable graph with undo/redo; re-extraction never overwrites your corrections.
-- Runs on a CPU-only laptop with a local model, faster with any OpenAI-compatible endpoint, or with no model at all (manual mode).
+- Runs on a CPU-only laptop with a local model, faster with any OpenAI-compatible endpoint (OpenAI, Gemini, OpenRouter, Ollama, …) or Anthropic's API, or with no model at all (manual mode).
 
 ## Repository map
 
