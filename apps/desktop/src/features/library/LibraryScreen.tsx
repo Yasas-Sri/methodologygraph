@@ -6,6 +6,7 @@ import type { ProjectStatus, ProjectSummary } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
 import { RemoteBadge } from "../settings/RemoteBadge";
+import { nameFromPath } from "./nameFromPath";
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
   parsing: "bg-amber-100 text-amber-900",
@@ -13,12 +14,6 @@ const STATUS_STYLE: Record<ProjectStatus, string> = {
   extracting: "bg-violet-100 text-violet-900",
   extracted: "bg-emerald-100 text-emerald-900",
 };
-
-/** "paper.pdf" or "/a/b/My Paper.PDF" → "My Paper". */
-export function nameFromPath(path: string): string {
-  const file = path.split(/[\\/]/).pop() ?? path;
-  return file.replace(/\.pdf$/i, "") || "Untitled";
-}
 
 export function LibraryScreen({
   onOpen,

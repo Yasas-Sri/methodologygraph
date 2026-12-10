@@ -2,9 +2,11 @@
 // @tauri-apps/api (CLAUDE.md rule 10).
 
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type {
   ApplyResult,
   Backend,
+  JobEvent,
   JobId,
   MergeReport,
   OpenProject,
@@ -87,7 +89,7 @@ export class TauriBackend implements Backend {
     return new Uint8Array(await call<ArrayBuffer>("read_pdf_bytes", { projectId }));
   }
 
-  // The rest arrive with their tasks (parsing P2, extraction P3, export P5).
+  // The rest arrive with their tasks (parsing P2-05, extraction P3, export P5).
   async startParse(): Promise<JobId> {
     return notYet("Parsing");
   }
@@ -96,12 +98,22 @@ export class TauriBackend implements Backend {
     return notYet("Extraction");
   }
 
-  async cancelJob(): Promise<void> {
-    return notYet("Cancelling jobs");
+  async cancelJob(jobId: JobId): Promise<void> {
+    await call<boolean>("cancel_job", { jobId });
   }
 
-  onJobEvent() {
-    return () => {};
+  /** Progress, result and error events of every job, from the Rust supervisor. */
+  onJobEvent(cb: (e: JobEvent) => void) {
+    let stop: (() => void) | null = null;
+    let stopped = false;
+    void listen<JobEvent>("job-event", (event) => cb(event.payload)).then((unlisten) => {
+      if (stopped) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      stopped = true;
+      stop?.();
+    };
   }
 
   async promoteCandidate(): Promise<MergeReport> {

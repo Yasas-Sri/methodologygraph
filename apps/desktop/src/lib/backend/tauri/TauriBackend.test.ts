@@ -41,6 +41,16 @@ test("command errors become BackendError with the Rust code", async () => {
   expect(err).toMatchObject({ code: "duplicate", message: expect.stringContaining("HyRe") });
 });
 
+test("cancelJob calls cancel_job", async () => {
+  const calls: [string, unknown][] = [];
+  mockIPC((cmd, args) => {
+    calls.push([cmd, args]);
+    return true;
+  });
+  await new TauriBackend().cancelJob("job_3");
+  expect(calls).toEqual([["cancel_job", { jobId: "job_3" }]]);
+});
+
 test("methods from later tasks fail clearly", async () => {
   await expect(new TauriBackend().startParse()).rejects.toMatchObject({ code: "not_implemented" });
 });

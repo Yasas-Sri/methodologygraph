@@ -212,9 +212,7 @@ export class MockBackend implements Backend {
   async cancelJob(): Promise<void> {}
 
   // The mock never runs jobs, so there are no events to deliver.
-  onJobEvent() {
-    return () => {};
-  }
+  onJobEvent: Backend["onJobEvent"] = () => () => {};
 
   async promoteCandidate(): Promise<MergeReport> {
     return unsupported("promoting candidates");

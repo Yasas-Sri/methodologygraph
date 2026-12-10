@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { expect, test, vi } from "vitest";
 import { BackendProvider } from "../../lib/backend/BackendProvider";
 import { MockBackend } from "../../lib/backend/mock/MockBackend";
-import { LibraryScreen, nameFromPath } from "./LibraryScreen";
+import { LibraryScreen } from "./LibraryScreen";
+import { nameFromPath } from "./nameFromPath";
 
 function renderLibrary(backend = new MockBackend(), onOpen = vi.fn()) {
   render(
