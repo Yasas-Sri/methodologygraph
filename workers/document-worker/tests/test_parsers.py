@@ -10,7 +10,7 @@ import pymupdf
 import pytest
 from rapidfuzz import fuzz
 
-from methodgraph_worker.parsers import PyMuPDFParser, dump
+from methodgraph_worker.parsers import DoclingParser, Parser, PyMuPDFParser, dump
 from methodgraph_worker.parsers.text import join_lines, normalize, role_of, split_number
 from methodgraph_worker.protocol import Cancelled, WorkerError
 
@@ -18,15 +18,30 @@ ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "fixtures/papers/hyre-sample"
 
 
-def parse(path: Path, cancelled: bool = False) -> dict:
+def parse(path: Path, parser: Parser | None = None) -> dict:
     progress: list[tuple[int, int, str]] = []
-    doc = PyMuPDFParser().parse(path, lambda c, t, m: progress.append((c, t, m)), lambda: cancelled)
+    doc = (parser or PyMuPDFParser()).parse(path, lambda c, t, m: progress.append((c, t, m)), lambda: False)
     assert progress and progress[-1][0] == progress[-1][1]
     return dump(doc)
 
 
-def test_hyre_sample_matches_the_fixture_document() -> None:
-    doc = parse(FIXTURE / "paper.pdf")
+def iou(a: dict, b: dict) -> float:
+    ix = max(0.0, min(a["x1"], b["x1"]) - max(a["x0"], b["x0"]))
+    iy = max(0.0, min(a["y1"], b["y1"]) - max(a["y0"], b["y0"]))
+    area = lambda r: (r["x1"] - r["x0"]) * (r["y1"] - r["y0"])  # noqa: E731
+    inter = ix * iy
+    return inter / (area(a) + area(b) - inter)
+
+
+PARSERS = [
+    pytest.param(PyMuPDFParser, id="pymupdf"),
+    pytest.param(DoclingParser, id="docling", marks=pytest.mark.slow),
+]
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+def test_hyre_sample_matches_the_fixture_document(parser: type[Parser]) -> None:
+    doc = parse(FIXTURE / "paper.pdf", parser())
     schema = json.loads((ROOT / "schemas/document.schema.json").read_text())
     jsonschema.validate(doc, schema)
 
@@ -37,6 +52,7 @@ def test_hyre_sample_matches_the_fixture_document() -> None:
         assert fuzz.partial_ratio(want["text"], best["text"]) >= 90, want["id"]
         assert best["page"] == want["page"], want["id"]
         assert best["kind"] == want["kind"], want["id"]
+        assert iou(best["bbox"], want["bbox"]) >= 0.5, (want["id"], best["bbox"], want["bbox"])
 
     sections = {s["heading"]: s for s in doc["sections"]}
     for heading in ["Overview", "Hybrid First-Stage Retrieval", "Listwise Reranking", "Answer Generation"]:
@@ -49,16 +65,34 @@ def test_hyre_sample_matches_the_fixture_document() -> None:
     assert sections["Experiments"]["role"] == "experiments"
     assert doc["metadata"]["title"].startswith("HyRe: Hybrid Sparse-Dense Retrieval")
     assert doc["metadata"]["abstract"].startswith("We present HyRe")
-    assert [w["code"] for w in doc["warnings"]] == ["fallback_parser"]
     labels = {b["label"] for b in doc["blocks"] if b["label"]}
     assert labels == {"Figure 1", "Eq. (1)", "Eq. (2)"}
-    # Block ids are b_<page>_<index> and every section block exists.
     ids = {b["id"] for b in doc["blocks"]}
     assert all(i in ids for s in doc["sections"] for i in s["block_ids"])
 
 
-def test_parsing_is_deterministic() -> None:
-    assert parse(FIXTURE / "paper.pdf") == parse(FIXTURE / "paper.pdf")
+def test_pymupdf_warns_that_it_is_the_fallback() -> None:
+    assert [w["code"] for w in parse(FIXTURE / "paper.pdf")["warnings"]] == ["fallback_parser"]
+
+
+@pytest.mark.slow
+def test_docling_errors(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    doc.new_page().draw_rect(pymupdf.Rect(50, 50, 200, 200), fill=(0, 0, 0))
+    doc.save(tmp_path / "img.pdf")
+    with pytest.raises(WorkerError) as e:
+        parse(tmp_path / "img.pdf", DoclingParser())
+    assert e.value.code == "pdf_no_text"
+    with pytest.raises(WorkerError) as e:
+        parse(tmp_path / "nope.pdf", DoclingParser())
+    assert e.value.code == "file_not_found"
+    with pytest.raises(Cancelled):
+        DoclingParser().parse(FIXTURE / "paper.pdf", lambda *a: None, lambda: True)
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+def test_parsing_is_deterministic(parser: type[Parser]) -> None:
+    assert parse(FIXTURE / "paper.pdf", parser()) == parse(FIXTURE / "paper.pdf", parser())
 
 
 def _pdf(tmp_path: Path, pages: list[list[tuple[str, float, str]]], **save: object) -> Path:
