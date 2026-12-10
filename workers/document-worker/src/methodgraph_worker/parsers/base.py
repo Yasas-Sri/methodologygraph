@@ -36,5 +36,9 @@ def pdf_no_text() -> WorkerError:
     )
 
 
+def file_not_found(path: Path) -> WorkerError:
+    return WorkerError("file_not_found", f"No such file: {path.name}", retryable=False)
+
+
 def parser_failed(why: str) -> WorkerError:
     return WorkerError("parser_failed", f"Could not read the PDF: {why}", retryable=False)
