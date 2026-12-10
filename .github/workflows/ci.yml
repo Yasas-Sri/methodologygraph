@@ -45,6 +45,10 @@ jobs:
           workspaces: apps/desktop/src-tauri
       # tauri::generate_context! needs frontendDist to exist; the UI itself isn't built here.
       - run: mkdir -p apps/desktop/dist
+      # tests/jobs.rs spawns the real Python worker from its venv.
+      - uses: astral-sh/setup-uv@v6
+      - working-directory: workers/document-worker
+        run: uv sync --locked
       - working-directory: apps/desktop/src-tauri
         run: cargo fmt --check
       - working-directory: apps/desktop/src-tauri
