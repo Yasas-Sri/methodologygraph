@@ -191,3 +191,23 @@ pub async fn cancel_job(
 ) -> Result<bool, CommandError> {
     Ok(jobs.cancel(&job_id))
 }
+
+/// Parse the project's PDF in the worker (`parse_document`); returns the job id. While a parse
+/// of this project is queued or running, returns that job. `parser` defaults to the setting.
+#[tauri::command]
+pub async fn start_parse(
+    state: State<'_, AppState>,
+    jobs: State<'_, crate::jobs::Supervisor>,
+    config: State<'_, ConfigDir>,
+    project_id: String,
+    parser: Option<settings::Parser>,
+) -> Result<String, CommandError> {
+    let parser = parser.unwrap_or_else(|| settings::load(&config.0).parser);
+    let (params, log) = lock(&state)?.parse_request(&project_id, parser)?;
+    Ok(jobs.submit_unique(
+        &format!("parse:{project_id}"),
+        "parse_document",
+        params,
+        Some(log),
+    ))
+}

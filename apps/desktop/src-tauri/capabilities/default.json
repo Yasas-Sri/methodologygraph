@@ -17,6 +17,7 @@
     "allow-pick-pdf",
     "allow-get-settings",
     "allow-save-settings",
-    "allow-cancel-job"
+    "allow-cancel-job",
+    "allow-start-parse"
   ]
 }

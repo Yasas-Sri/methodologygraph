@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "get_settings",
     "save_settings",
     "cancel_job",
+    "start_parse",
 ];
 
 fn main() {

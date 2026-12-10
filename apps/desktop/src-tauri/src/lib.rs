@@ -55,6 +55,7 @@ pub fn run() -> tauri::Result<()> {
             commands::get_settings,
             commands::save_settings,
             commands::cancel_job,
+            commands::start_parse,
         ])
         .build(tauri::generate_context!())?;
     app.run(|app, event| {

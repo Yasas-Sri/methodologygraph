@@ -51,6 +51,8 @@ struct State {
     queue: VecDeque<Job>,
     current: Option<Job>,
     statuses: HashMap<JobId, JobStatus>,
+    /// Active job per key (`submit_unique`).
+    keys: HashMap<String, JobId>,
     next_id: u64,
 }
 
@@ -86,11 +88,44 @@ impl Supervisor {
 
     /// Queue a request (`health`, `parse_document`, `extract_graph`); returns its job id.
     pub fn submit(&self, method: &str, params: Value, log: Option<PathBuf>) -> JobId {
+        self.submit_inner(None, method, params, log)
+    }
+
+    /// Like `submit`, but while a job with the same key is queued or running, return that job
+    /// instead of starting another (one parse per project).
+    pub fn submit_unique(
+        &self,
+        key: &str,
+        method: &str,
+        params: Value,
+        log: Option<PathBuf>,
+    ) -> JobId {
+        self.submit_inner(Some(key), method, params, log)
+    }
+
+    fn submit_inner(
+        &self,
+        key: Option<&str>,
+        method: &str,
+        params: Value,
+        log: Option<PathBuf>,
+    ) -> JobId {
         let mut events = Vec::new();
         let id = {
             let mut s = self.lock();
+            if let Some(existing) = key.and_then(|k| s.keys.get(k))
+                && matches!(
+                    s.statuses.get(existing),
+                    Some(JobStatus::Queued | JobStatus::Running)
+                )
+            {
+                return existing.clone();
+            }
             s.next_id += 1;
             let id = format!("job_{}", s.next_id);
+            if let Some(k) = key {
+                s.keys.insert(k.to_string(), id.clone());
+            }
             s.statuses.insert(id.clone(), JobStatus::Queued);
             s.queue.push_back(Job {
                 id: id.clone(),

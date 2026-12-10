@@ -9,7 +9,10 @@ use crate::graph::edit::EditOp;
 use crate::graph::revisions::{GraphStore, StoreError};
 use crate::graph::types::{Graph, Paper};
 use crate::graph::validate::Issue;
-use crate::project::{self, OpenProject, PAPER_FILE, ProjectError, ProjectSummary};
+use crate::project::{
+    self, DOCUMENT_FILE, GRAPH_FILE, OpenProject, PAPER_FILE, ProjectError, ProjectSummary,
+};
+use crate::settings::Parser;
 use crate::storage::{Index, IndexError};
 
 pub const INDEX_FILE: &str = "library.sqlite";
@@ -143,6 +146,28 @@ impl Library {
         let graph = store.graph().clone();
         self.open.insert(id.to_string(), store);
         Ok(graph)
+    }
+
+    /// Params for a `parse_document` job and the log its stderr goes to. The document gets
+    /// `doc_<x>` for project `p_<x>` (extraction-pipeline.md E2), matching a graph built manually
+    /// before parsing. Re-parsing once both a document and a graph exist is refused: new block
+    /// ids would orphan the graph's evidence.
+    pub fn parse_request(
+        &self,
+        id: &str,
+        parser: Parser,
+    ) -> Result<(serde_json::Value, PathBuf), LibraryError> {
+        let dir = self.dir(id)?;
+        if dir.join(DOCUMENT_FILE).is_file() && dir.join(GRAPH_FILE).is_file() {
+            return Err(LibraryError::HasGraph(id.into()));
+        }
+        let params = serde_json::json!({
+            "pdf_path": dir.join(PAPER_FILE),
+            "output_path": dir.join(DOCUMENT_FILE),
+            "parser": parser,
+            "document_id": format!("doc_{}", id.trim_start_matches("p_")),
+        });
+        Ok((params, dir.join("logs/worker.log")))
     }
 
     /// Drop the project from the library; with `delete_files`, also delete its folder.
