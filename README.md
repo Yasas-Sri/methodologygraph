@@ -32,9 +32,24 @@ MethodGraph is a local-first desktop app (Tauri + React + Rust, with a Python wo
 
 ```bash
 pip install jsonschema pymupdf reportlab
-python scripts/fixtures/build_sample_fixture.py    # rebuilds the sample PDF and evidence offsets
-python scripts/check_fixtures.py                   # validates against schema + semantic rules
+python scripts/fixtures/build_sample_fixture.py --keep-pdf  # re-derives blocks, bboxes and evidence offsets
+python scripts/check_fixtures.py                            # validates against schema + semantic rules
 ```
+
+Without `--keep-pdf` the builder also regenerates the sample PDF; other reportlab versions produce different bytes, which changes the PDF's hash.
+
+## Python worker and the first parse
+
+The worker (`workers/document-worker`) parses PDFs with [Docling](https://github.com/docling-project/docling), with PyMuPDF as the fallback.
+
+```bash
+cd workers/document-worker
+uv sync                        # ~1.8 GB venv; torch comes from the CPU-only index
+uv run pytest -m "not slow"    # fast tests
+uv run pytest -m slow          # Docling parser tests
+```
+
+**The first Docling parse downloads its models** (about 420 MB: the Egret-medium layout model and the table-structure model) from Hugging Face into `~/.cache/huggingface` (or `$HF_HOME`). It needs network access once and takes a few minutes. Later parses run offline. To fetch the models ahead of time, run `uv run pytest -m slow` once. OCR is off, so image-only PDFs are rejected with "No extractable text".
 
 ## License
 
