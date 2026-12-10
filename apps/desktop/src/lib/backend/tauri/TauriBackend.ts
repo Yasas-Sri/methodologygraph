@@ -99,6 +99,10 @@ export class TauriBackend implements Backend {
     return notYet("Extraction");
   }
 
+  async testConnection(): Promise<JobId> {
+    return call<JobId>("test_connection");
+  }
+
   async cancelJob(jobId: JobId): Promise<void> {
     await call<boolean>("cancel_job", { jobId });
   }

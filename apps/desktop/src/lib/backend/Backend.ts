@@ -98,5 +98,7 @@ export interface Backend {
   exportGraph(projectId: string, format: "json" | "mermaid" | "dot"): Promise<string /* path */>;
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
+  /** One tiny request with the *saved* provider; result `{model, latency_ms, reply}`. */
+  testConnection(): Promise<JobId>;
   readPdfBytes(projectId: string): Promise<Uint8Array>;
 }

@@ -2,12 +2,13 @@
 // only the *name* of the environment variable that holds it.
 
 import { useState } from "react";
-import type { Parser, Settings } from "../../lib/backend/Backend";
+import type { JobId, Parser, Settings } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
 import { PRESETS, applyPreset } from "./presets";
 import { RemoteBadge } from "./RemoteBadge";
 import { hostOf, isRemote } from "./remote";
+import { useJob } from "../jobs/useJob";
 import { useSettingsStore } from "./settingsStore";
 
 type StructuredOutput = Settings["provider"]["structured_output"];
@@ -21,6 +22,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const [draft, setDraft] = useState<Settings | null>(saved);
   const [confirmRemote, setConfirmRemote] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testJob, setTestJob] = useState<JobId | null>(null);
+  const [testError, setTestError] = useState<string | null>(null);
+  const test = useJob(testJob);
 
   if (!draft) return <p className="p-4 text-sm text-neutral-500">Loading settings…</p>;
   const provider = (patch: Partial<Settings["provider"]>) =>
@@ -34,6 +38,19 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       setMessage({ ok: true, text: "Saved." });
     } catch (e) {
       setMessage({ ok: false, text: backendError(e).message });
+    }
+  }
+
+  // Tests the saved provider (Rust reads settings.json), so unsaved edits disable it.
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  async function testConnection() {
+    setTestJob(null);
+    setTestError(null);
+    try {
+      setTestJob(await backend.testConnection());
+    } catch (e) {
+      setTestError(backendError(e).message);
     }
   }
 
@@ -177,14 +194,24 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
               <option value="none">None (prompt only)</option>
             </select>
           </label>
-          <button
-            type="button"
-            disabled
-            title="Arrives with the provider code (P3)"
-            className="self-start rounded border px-3 py-1 text-sm disabled:opacity-40"
-          >
-            Test connection
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={dirty || test?.status === "running"}
+              title={
+                dirty ? "Save your changes first" : "Send one tiny request to the saved provider"
+              }
+              className="rounded border px-3 py-1 text-sm disabled:opacity-40"
+              onClick={() => void testConnection()}
+            >
+              Test connection
+            </button>
+            <TestStatus
+              running={test?.status === "running"}
+              result={test?.result ?? null}
+              error={testError ?? test?.error?.message ?? null}
+            />
+          </div>
         </fieldset>
 
         <fieldset className="flex flex-col gap-2 rounded border bg-white p-4">
@@ -256,5 +283,29 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         )}
       </form>
     </div>
+  );
+}
+
+function TestStatus({
+  running,
+  result,
+  error,
+}: {
+  running: boolean;
+  result: Record<string, unknown> | null;
+  error: string | null;
+}) {
+  if (error)
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {error}
+      </p>
+    );
+  if (running) return <p className="text-sm text-neutral-500">Testing…</p>;
+  if (!result) return null;
+  return (
+    <p role="status" className="text-sm text-green-700">
+      Connected: {String(result.model)} answered in {String(result.latency_ms)} ms.
+    </p>
   );
 }

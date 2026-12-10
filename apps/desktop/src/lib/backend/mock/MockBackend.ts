@@ -21,6 +21,7 @@ import type {
   Settings,
   Unsubscribe,
 } from "../Backend";
+import { isRemote } from "../../../features/settings/remote";
 import { applyEditOps, type EditOp } from "../editOps";
 
 export const HYRE_PROJECT_ID = "hyre_sample";
@@ -309,6 +310,34 @@ export class MockBackend implements Backend {
 
   async saveSettings(s: Settings): Promise<void> {
     this.settings = structuredClone(s);
+  }
+
+  /** Error the next `testConnection` job ends with, if set. */
+  failNextTest: { code: string; message: string } | null = null;
+
+  /** Same remote gate as Rust, then a result (or `failNextTest`) after `parseDelayMs`. */
+  async testConnection(): Promise<JobId> {
+    const { provider, remote_warning_acknowledged } = this.settings;
+    if (isRemote(provider.base_url) && !remote_warning_acknowledged)
+      fail("remote_not_confirmed", `${provider.base_url} is a remote endpoint.`);
+    const job = `job_m${nextJob++}`;
+    const failure = this.failNextTest;
+    this.failNextTest = null;
+    const e: JobEvent = failure
+      ? {
+          kind: "error",
+          id: job,
+          code: failure.code as never,
+          message: failure.message,
+          retryable: true,
+        }
+      : {
+          kind: "result",
+          id: job,
+          result: { model: provider.model, latency_ms: 42, reply: '{"ok": true}' },
+        };
+    setTimeout(() => this.emit(e), this.parseDelayMs);
+    return job;
   }
 
   async readPdfBytes(projectId: string): Promise<Uint8Array> {

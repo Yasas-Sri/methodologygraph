@@ -28,7 +28,30 @@ test("saves settings and keeps them", async () => {
     provider: { model: "qwen-14b" },
     parser: "pymupdf",
   });
-  expect(screen.getByRole("button", { name: "Test connection" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Test connection" })).toBeEnabled();
+});
+
+test("test connection uses the saved provider and shows the result or the error", async () => {
+  const backend = await openSettings();
+  const button = screen.getByRole("button", { name: "Test connection" });
+  fireEvent.change(screen.getByLabelText("Model"), { target: { value: "unsaved" } });
+  expect(button).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Model"), { target: { value: "local-model" } });
+  expect(button).toBeEnabled();
+
+  fireEvent.click(button);
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Connected: local-model answered in 42 ms.",
+  );
+
+  backend.failNextTest = {
+    code: "provider_unreachable",
+    message: "Could not reach http://127.0.0.1:8080/v1",
+  };
+  fireEvent.click(button);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not reach http://127.0.0.1:8080/v1",
+  );
 });
 
 test("a remote URL needs a one-time confirmation and then shows the badge everywhere", async () => {
