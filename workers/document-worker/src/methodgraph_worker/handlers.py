@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import json
-import os
-import tempfile
+import time
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from methodgraph_worker.fsutil import write_json_atomic
 from methodgraph_worker.parsers import DoclingParser, Parser, PyMuPDFParser, dump
 from methodgraph_worker.protocol import Handler, JobContext, WorkerError
+from methodgraph_worker.providers import LLMRequest, ProviderConfig, make_provider
 
 
 class ParseParams(BaseModel):
@@ -24,21 +24,6 @@ class ParseParams(BaseModel):
 
 def _parser(name: str) -> Parser:
     return DoclingParser() if name == "docling" else PyMuPDFParser()
-
-
-def write_json_atomic(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
 
 
 def parse_document(params: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
@@ -56,4 +41,20 @@ def parse_document(params: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
     return {"output_path": str(p.output_path), "warnings": len(doc.warnings)}
 
 
-HANDLERS: dict[str, Handler] = {"parse_document": parse_document}
+# "JSON" in the prompt: json_object mode needs it on OpenAI. A few tokens, not 1, so every server
+# returns some text.
+PING = LLMRequest("test_provider", "1", 'Reply with the JSON {"ok": true} and nothing else.', "ping", max_tokens=8)
+
+
+def test_provider(params: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
+    """Settings' "Test connection": one tiny request with the configured provider."""
+    try:
+        cfg = ProviderConfig.model_validate(params.get("provider"))
+    except ValidationError as e:
+        raise WorkerError("bad_request", f"Invalid provider: {e.errors()[0]['msg']}") from e
+    start = time.monotonic()
+    reply = make_provider(cfg).complete(PING)
+    return {"model": cfg.model, "latency_ms": round((time.monotonic() - start) * 1000), "reply": reply[:200]}
+
+
+HANDLERS: dict[str, Handler] = {"parse_document": parse_document, "test_provider": test_provider}
