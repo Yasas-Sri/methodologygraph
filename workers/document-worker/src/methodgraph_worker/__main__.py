@@ -3,6 +3,7 @@ import os
 import sys
 
 from methodgraph_worker import __version__
+from methodgraph_worker.handlers import HANDLERS
 from methodgraph_worker.protocol import Handler, Worker
 from methodgraph_worker.protocol.testing import ENV_VAR, TEST_HANDLERS
 
@@ -18,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     # debug output) goes to stderr, which Rust stores in logs/worker.log.
     protocol_out = sys.stdout
     sys.stdout = sys.stderr
-    handlers: dict[str, Handler] = {}
+    handlers: dict[str, Handler] = dict(HANDLERS)
     if os.environ.get(ENV_VAR) == "1":
         handlers.update(TEST_HANDLERS)
     Worker(protocol_out, handlers).run(sys.stdin)

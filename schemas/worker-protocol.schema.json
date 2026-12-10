@@ -33,7 +33,13 @@
                 "properties": {
                   "pdf_path": { "type": "string" },
                   "output_path": { "type": "string", "description": "Where to write normalized-document.json" },
-                  "parser": { "enum": ["docling", "pymupdf"] }
+                  "parser": { "enum": ["docling", "pymupdf"] },
+                  "document_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "maxLength": 80,
+                    "description": "Id to give the document (doc_<x> for project p_<x>, extraction-pipeline.md E2). Default: doc_ + the PDF hash prefix."
+                  }
                 }
               }
             }
