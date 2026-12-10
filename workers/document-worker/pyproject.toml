@@ -7,6 +7,7 @@ dependencies = [
     "anthropic>=2.19.0",
     "docling>=2.157.0",
     "httpx>=0.29.0",
+    "jsonschema>=4.26.0",
     "pydantic>=2.14.4",
     "pymupdf>=2.2",
     "rapidfuzz>=3.14.7",
@@ -20,7 +21,6 @@ methodgraph-worker = "methodgraph_worker.__main__:main"
 [dependency-groups]
 dev = [
     "datamodel-code-generator>=0.109.0",
-    "jsonschema",
     "pyright",
     "pytest",
     "pytest-httpserver>=1.2.1",

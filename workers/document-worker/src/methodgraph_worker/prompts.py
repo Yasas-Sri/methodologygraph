@@ -31,7 +31,7 @@ class Prompt:
     version: str
     system: str
     user: str
-    schema_name: str  # e.g. "node_candidates"
+    schema_name: str | None  # e.g. "node_candidates"; None for `output_schema: inherit` (repair)
 
     @property
     def variables(self) -> set[str]:
@@ -48,8 +48,9 @@ class Prompt:
         def fill(text: str) -> str:
             return _VAR.sub(lambda m: values[m.group(1)], text)
 
+        name = self.schema_name
         return LLMRequest(
-            self.prompt_id, self.version, fill(self.system), fill(self.user), schema(self.schema_name), self.schema_name
+            self.prompt_id, self.version, fill(self.system), fill(self.user), schema(name) if name else None, name or ""
         )
 
 
@@ -67,10 +68,12 @@ def parse(text: str) -> Prompt:
     # ["", "System", body, "User", body]
     if [p for p in parts[1::2]] != ["System", "User"]:
         raise PromptError("prompt needs exactly '# System' then '# User'")
-    schema_name = re.search(r"schemas/llm/(\w+)\.schema\.json", fields["output_schema"])
-    if not schema_name:
-        raise PromptError(f"output_schema doesn't name a schemas/llm file: {fields['output_schema']}")
-    return Prompt(fields["prompt_id"], fields["version"], parts[2].strip(), parts[4].strip(), schema_name.group(1))
+    found = re.search(r"schemas/llm/(\w+)\.schema\.json", fields["output_schema"])
+    if not found and not fields["output_schema"].startswith("inherit"):
+        raise PromptError(f"output_schema doesn't name a schemas/llm file or 'inherit': {fields['output_schema']}")
+    return Prompt(
+        fields["prompt_id"], fields["version"], parts[2].strip(), parts[4].strip(), found.group(1) if found else None
+    )
 
 
 @cache
