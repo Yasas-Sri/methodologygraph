@@ -51,6 +51,22 @@ test("cancelJob calls cancel_job", async () => {
   expect(calls).toEqual([["cancel_job", { jobId: "job_3" }]]);
 });
 
+test("startParse calls start_parse, with the setting's parser unless one is given", async () => {
+  const calls: [string, unknown][] = [];
+  mockIPC((cmd, args) => {
+    calls.push([cmd, args]);
+    return "job_1";
+  });
+  expect(await new TauriBackend().startParse("p_1")).toBe("job_1");
+  await new TauriBackend().startParse("p_1", "pymupdf");
+  expect(calls).toEqual([
+    ["start_parse", { projectId: "p_1", parser: null }],
+    ["start_parse", { projectId: "p_1", parser: "pymupdf" }],
+  ]);
+});
+
 test("methods from later tasks fail clearly", async () => {
-  await expect(new TauriBackend().startParse()).rejects.toMatchObject({ code: "not_implemented" });
+  await expect(new TauriBackend().startExtraction()).rejects.toMatchObject({
+    code: "not_implemented",
+  });
 });

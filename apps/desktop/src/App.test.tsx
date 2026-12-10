@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vitest";
+import hyreDocument from "../../../fixtures/papers/hyre-sample/normalized-document.json";
 import App from "./App";
 import { BackendProvider } from "./lib/backend/BackendProvider";
 import { MockBackend } from "./lib/backend/mock/MockBackend";
@@ -91,6 +92,7 @@ test("importing a PDF opens it with no graph; Build manually creates revision 1"
   );
   fireEvent.click(await screen.findByRole("button", { name: "New project" }));
 
+  fireEvent.click(await screen.findByRole("tab", { name: "Graph" }));
   const empty = await screen.findByRole("region", { name: "No graph yet" });
   expect(screen.getByRole("region", { name: "PDF" })).toBeInTheDocument();
   expect(within(empty).getByRole("button", { name: "Run extraction" })).toBeDisabled();
@@ -111,4 +113,74 @@ test("back to the library closes the project", async () => {
   fireEvent.click(screen.getByRole("button", { name: "← Library" }));
   expect(await screen.findByRole("list", { name: "Projects" })).toBeInTheDocument();
   expect(close).toHaveBeenCalledWith("hyre_sample");
+});
+
+/** Import the (mock) PDF from the library; the workspace opens on the Outline tab. */
+async function importPdf(backend: MockBackend) {
+  render(
+    <BackendProvider backend={backend}>
+      <App layout={syncLayout} />
+    </BackendProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "New project" }));
+  expect(await screen.findByRole("tab", { name: "Outline" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+}
+
+test("importing the HyRe PDF parses it and shows the fixture's outline", async () => {
+  const backend = new MockBackend();
+  backend.parseDelayMs = 5;
+  const startParse = vi.spyOn(backend, "startParse");
+  await importPdf(backend);
+  expect(await screen.findByRole("region", { name: "Parsing" })).toBeInTheDocument();
+
+  const outline = await screen.findByRole("navigation", { name: "Outline" });
+  const items = within(outline)
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
+  expect(items).toEqual(
+    hyreDocument.sections.map(
+      (s) => `${s.number ? `${s.number} ` : ""}${s.heading}${s.role === "method" ? "method" : ""}`,
+    ),
+  );
+  expect(startParse).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("region", { name: "Parsing" })).toBeNull();
+  // The default parser (Docling) left no warnings; before a graph exists the other can be tried.
+  const warnings = screen.getByRole("region", { name: "Parser warnings" });
+  expect(within(warnings).queryByRole("listitem")).toBeNull();
+  expect(
+    within(warnings).getByRole("button", { name: "Parse again with PyMuPDF" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/^HyRe: Hybrid Sparse-Dense/)).toBeInTheDocument(); // header title
+});
+
+test("a failed parse explains why and retries with the other parser", async () => {
+  const backend = new MockBackend();
+  backend.parseDelayMs = 0;
+  backend.failNextParse = { code: "pdf_no_text", message: "No extractable text." };
+  const startParse = vi.spyOn(backend, "startParse");
+  await importPdf(backend);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/OCR isn't supported yet/);
+  fireEvent.click(screen.getByRole("button", { name: "Try PyMuPDF" }));
+  await screen.findByRole("navigation", { name: "Outline" });
+  expect(startParse).toHaveBeenLastCalledWith(expect.any(String), "pymupdf");
+  const warnings = screen.getByRole("region", { name: "Parser warnings" });
+  expect(within(warnings).getByText(/Parsed with PyMuPDF/)).toBeInTheDocument();
+  expect(
+    within(warnings).getByRole("button", { name: "Parse again with Docling" }),
+  ).toBeInTheDocument();
+});
+
+test("parsing can be cancelled and tried again", async () => {
+  const backend = new MockBackend();
+  backend.parseDelayMs = 60_000;
+  await importPdf(backend);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Parsing was cancelled.");
+  backend.parseDelayMs = 0;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("navigation", { name: "Outline" })).toBeInTheDocument();
 });

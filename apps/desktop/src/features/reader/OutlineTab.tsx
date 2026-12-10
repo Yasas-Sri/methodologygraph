@@ -21,7 +21,7 @@ export function OutlineTab({ document }: { document: Document | null }) {
   };
 
   return (
-    <nav aria-label="Outline" className="h-full overflow-auto p-4 text-sm">
+    <nav aria-label="Outline" className="p-4 text-sm">
       <ul className="space-y-1">
         {document.sections.map((s) => {
           const target = where(s.id);

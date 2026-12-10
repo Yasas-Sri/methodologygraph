@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trackJobs } from "./features/jobs/useJob";
 import { LibraryScreen } from "./features/library/LibraryScreen";
 import type { LayoutFn } from "./features/reader/layout";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
@@ -15,6 +16,8 @@ export default function App({ layout }: { layout?: LayoutFn }) {
     const id = new URLSearchParams(window.location.search).get("project");
     return id ? { kind: "project", id } : { kind: "library" };
   });
+
+  useEffect(() => trackJobs(backend), [backend]);
 
   useEffect(() => {
     // Without settings the remote badge just stays hidden; the Settings screen shows the error.

@@ -12,11 +12,14 @@ import type { Graph } from "../../types/generated/graph";
 import type {
   ApplyResult,
   Backend,
+  JobEvent,
   JobId,
   MergeReport,
   OpenProject,
+  Parser,
   ProjectSummary,
   Settings,
+  Unsubscribe,
 } from "../Backend";
 import { applyEditOps, type EditOp } from "../editOps";
 
@@ -80,6 +83,25 @@ function fail(code: string, message: string): never {
   throw Object.assign(new Error(message), { code });
 }
 
+/** Job ids are unique per app run, as the real supervisor's are (the job store outlives backends). */
+let nextJob = 1;
+
+function mockParse(projectId: string, parser: Parser): Document {
+  const doc = structuredClone(hyreDocument) as unknown as Document;
+  doc.document_id = `doc_${projectId.replace(/^p_/, "")}`;
+  doc.parser = { name: parser, version: "mock" };
+  doc.warnings =
+    parser === "pymupdf"
+      ? [
+          {
+            code: "fallback_parser",
+            message: "Parsed with PyMuPDF: headings may be less accurate.",
+          },
+        ]
+      : [];
+  return doc;
+}
+
 interface MockProject {
   name: string;
   path: string;
@@ -105,6 +127,12 @@ export class MockBackend implements Backend {
   );
   private settings: Settings = structuredClone(DEFAULT_SETTINGS);
   private nextId = 1;
+  private listeners = new Set<(e: JobEvent) => void>();
+  private parses = new Map<string, { job: JobId; timers: ReturnType<typeof setTimeout>[] }>();
+  /** Milliseconds between simulated parse events; tests set 0. */
+  parseDelayMs = 400;
+  /** Make the next parse fail with this error (tests). */
+  failNextParse: { code: string; message: string } | null = null;
 
   private project(id: string): MockProject {
     const p = this.projects.get(id);
@@ -201,18 +229,70 @@ export class MockBackend implements Backend {
     this.project(projectId);
   }
 
-  async startParse(): Promise<JobId> {
-    return unsupported("parsing");
+  /** Simulates the worker: two progress events, then the HyRe fixture document (the mock's
+   * imports are always the HyRe PDF) or the error set in `failNextParse`. */
+  async startParse(projectId: string, parser?: Parser): Promise<JobId> {
+    const p = this.project(projectId);
+    if (p.document && p.graph) fail("has_graph", `project '${projectId}' already has a graph`);
+    const running = this.parses.get(projectId);
+    if (running) return running.job;
+    const job = `job_m${nextJob++}`;
+    const used = parser ?? this.settings.parser;
+    const failure = this.failNextParse;
+    this.failNextParse = null;
+    const steps: JobEvent[] = [
+      { kind: "progress", id: job, stage: "parse", current: 1, total: 2, message: "page 1/2" },
+      { kind: "progress", id: job, stage: "parse", current: 2, total: 2, message: "page 2/2" },
+      failure
+        ? {
+            kind: "error",
+            id: job,
+            code: failure.code as never,
+            message: failure.message,
+            retryable: false,
+          }
+        : { kind: "result", id: job, result: { warnings: used === "pymupdf" ? 1 : 0 } },
+    ];
+    const timers = steps.map((e, i) =>
+      setTimeout(
+        () => {
+          if (e.kind === "result") p.document = mockParse(projectId, used);
+          if (e.kind !== "progress") this.parses.delete(projectId);
+          this.emit(e);
+        },
+        this.parseDelayMs * (i + 1),
+      ),
+    );
+    this.parses.set(projectId, { job, timers });
+    return job;
   }
 
   async startExtraction(): Promise<JobId> {
     return unsupported("extraction");
   }
 
-  async cancelJob(): Promise<void> {}
+  async cancelJob(jobId: JobId): Promise<void> {
+    const entry = [...this.parses].find(([, r]) => r.job === jobId);
+    if (!entry) return;
+    entry[1].timers.forEach(clearTimeout);
+    this.parses.delete(entry[0]);
+    this.emit({
+      kind: "error",
+      id: jobId,
+      code: "cancelled",
+      message: "Cancelled.",
+      retryable: true,
+    });
+  }
 
-  // The mock never runs jobs, so there are no events to deliver.
-  onJobEvent: Backend["onJobEvent"] = () => () => {};
+  onJobEvent(cb: (e: JobEvent) => void): Unsubscribe {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  private emit(e: JobEvent) {
+    this.listeners.forEach((cb) => cb(e));
+  }
 
   async promoteCandidate(): Promise<MergeReport> {
     return unsupported("promoting candidates");

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PdfViewer } from "../pdf/PdfViewer";
 import { GraphCanvas } from "../reader/GraphCanvas";
 import { Inspector } from "../reader/Inspector";
@@ -7,10 +7,13 @@ import { OutlineTab } from "../reader/OutlineTab";
 import { ReproducibilityTab } from "../reader/ReproducibilityTab";
 import type { LayoutFn } from "../reader/layout";
 import { useReaderStore } from "../reader/readerStore";
-import type { OpenProject } from "../../lib/backend/Backend";
+import type { JobId, OpenProject, Parser } from "../../lib/backend/Backend";
 import { useBackend } from "../../lib/backend/backendContext";
 import { backendError } from "../../lib/backend/errors";
+import { useJob } from "../jobs/useJob";
 import { RemoteBadge } from "../settings/RemoteBadge";
+import { useSettingsStore } from "../settings/settingsStore";
+import { ParseStatus, ParseWarnings } from "./ParsePanel";
 
 const TABS = ["Graph", "Reproducibility", "Notation", "Outline"] as const;
 type Tab = (typeof TABS)[number];
@@ -31,6 +34,22 @@ export function Workspace({
   const [tab, setTab] = useState<Tab>("Graph");
   const [error, setError] = useState<string | null>(null);
   const selection = useReaderStore((s) => s.selection);
+  const defaultParser = useSettingsStore((s) => s.settings?.parser ?? "docling");
+  const [parseJob, setParseJob] = useState<{ id: JobId; parser: Parser } | null>(null);
+  const job = useJob(parseJob?.id ?? null);
+  const autoParsed = useRef(false);
+
+  const parse = useCallback(
+    async (parser?: Parser) => {
+      try {
+        const id = await backend.startParse(projectId, parser);
+        setParseJob({ id, parser: parser ?? defaultParser });
+      } catch (e) {
+        setError(backendError(e).message);
+      }
+    },
+    [backend, projectId, defaultParser],
+  );
 
   useEffect(() => {
     useReaderStore.getState().select(null); // a selection from another project means nothing here
@@ -40,12 +59,36 @@ export function Workspace({
         if (!live) return;
         setProject(p);
         setPdf(bytes);
+        if (!p.document) setTab("Outline"); // ui-spec §10: the outline shows parse progress
       })
       .catch((e: unknown) => live && setError(backendError(e).message));
     return () => {
       live = false;
     };
   }, [backend, projectId]);
+
+  // Import triggers parsing: any project without a document is parsed when opened (this also
+  // resumes a parse interrupted by quitting). The backend returns the running job if there is one.
+  useEffect(() => {
+    if (project && !project.document && !autoParsed.current) {
+      autoParsed.current = true;
+      void parse();
+    }
+  }, [project, parse]);
+
+  // A finished parse: reload, so the outline, title and library status come from the document.
+  const status = job?.status;
+  useEffect(() => {
+    if (status !== "succeeded") return;
+    let live = true;
+    backend
+      .openProject(projectId)
+      .then((p) => live && setProject(p))
+      .catch((e: unknown) => live && setError(backendError(e).message));
+    return () => {
+      live = false;
+    };
+  }, [status, backend, projectId]);
 
   async function close() {
     try {
@@ -86,40 +129,71 @@ export function Workspace({
       {project && (
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
-            {project.graph === null ? (
-              <EmptyGraph onBuild={() => void buildManually()} />
-            ) : (
-              <>
-                <div role="tablist" className="flex gap-1 border-b bg-white px-2 text-sm">
-                  {TABS.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === t}
-                      className={`border-b-2 px-3 py-1.5 ${tab === t ? "border-neutral-900 font-medium" : "border-transparent text-neutral-600"}`}
-                      onClick={() => setTab(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <div role="tabpanel" aria-label={tab} className="min-h-0 flex-1">
-                  {/* The canvas stays mounted so expand state and viewport survive tab switches. */}
-                  <div className={tab === "Graph" ? "relative h-full" : "hidden"}>
+            <div role="tablist" className="flex gap-1 border-b bg-white px-2 text-sm">
+              {TABS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  className={`border-b-2 px-3 py-1.5 ${tab === t ? "border-neutral-900 font-medium" : "border-transparent text-neutral-600"}`}
+                  onClick={() => setTab(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" aria-label={tab} className="min-h-0 flex-1 overflow-auto">
+              {/* The canvas stays mounted so expand state and viewport survive tab switches. */}
+              <div className={tab === "Graph" ? "relative h-full" : "hidden"}>
+                {project.graph === null ? (
+                  <EmptyGraph onBuild={() => void buildManually()} />
+                ) : (
+                  <>
                     <GraphCanvas graph={project.graph} layout={layout} active={tab === "Graph"} />
                     {project.graph.nodes.length === 0 && (
                       <p className="pointer-events-none absolute top-1/2 right-64 left-0 px-4 text-center text-sm text-neutral-500">
                         The graph is empty. Adding nodes and edges comes with Review mode.
                       </p>
                     )}
-                  </div>
-                  {tab === "Reproducibility" && <ReproducibilityTab graph={project.graph} />}
-                  {tab === "Notation" && <NotationTab graph={project.graph} />}
-                  {tab === "Outline" && <OutlineTab document={project.document} />}
-                </div>
-              </>
-            )}
+                  </>
+                )}
+              </div>
+              {(tab === "Reproducibility" || tab === "Notation") && project.graph === null && (
+                <p className="p-4 text-sm text-neutral-500">No graph yet.</p>
+              )}
+              {tab === "Reproducibility" && project.graph && (
+                <ReproducibilityTab graph={project.graph} />
+              )}
+              {tab === "Notation" && project.graph && <NotationTab graph={project.graph} />}
+              {tab === "Outline" &&
+                (project.document ? (
+                  <>
+                    <OutlineTab document={project.document} />
+                    {job?.status === "running" ? (
+                      <ParseStatus
+                        job={job}
+                        parser={parseJob?.parser ?? defaultParser}
+                        onRetry={() => {}}
+                        onCancel={() => parseJob && void backend.cancelJob(parseJob.id)}
+                      />
+                    ) : (
+                      <ParseWarnings
+                        document={project.document}
+                        canReparse={project.graph === null}
+                        onReparse={(p) => void parse(p)}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <ParseStatus
+                    job={job}
+                    parser={parseJob?.parser ?? defaultParser}
+                    onRetry={(p) => void parse(p)}
+                    onCancel={() => parseJob && void backend.cancelJob(parseJob.id)}
+                  />
+                ))}
+            </div>
           </main>
           {/* ui-spec §2: PDF on top, inspector below. */}
           <div className="flex w-[min(42rem,45%)] shrink-0 flex-col border-l">

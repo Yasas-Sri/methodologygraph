@@ -8,6 +8,7 @@ import type {
   Backend,
   JobEvent,
   JobId,
+  Parser,
   MergeReport,
   OpenProject,
   ProjectSummary,
@@ -90,8 +91,8 @@ export class TauriBackend implements Backend {
   }
 
   // The rest arrive with their tasks (parsing P2-05, extraction P3, export P5).
-  async startParse(): Promise<JobId> {
-    return notYet("Parsing");
+  async startParse(projectId: string, parser?: Parser): Promise<JobId> {
+    return call<JobId>("start_parse", { projectId, parser: parser ?? null });
   }
 
   async startExtraction(): Promise<JobId> {
