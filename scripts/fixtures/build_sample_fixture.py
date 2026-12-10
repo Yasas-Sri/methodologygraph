@@ -59,24 +59,19 @@ def build_pdf(src: dict, out: Path) -> None:
 
 # ---------------------------------------------------------------- locate blocks
 def locate(pdf: pymupdf.Document, text: str) -> tuple[int | None, dict | None]:
-    """Find page and bbox for a block by searching its first and last words."""
-    words = normalize_ws(text).split(" ")
-    head = " ".join(words[:6])
-    tail = " ".join(words[-6:])
+    """Find page and bbox for a block: the PDF text block that holds its first words."""
+    head = " ".join(normalize_ws(text).split(" ")[:6])
     for pno in range(pdf.page_count):
         page = pdf[pno]
         starts = page.search_for(head)
         if not starts:
             continue
-        r = pymupdf.Rect(starts[0])
-        ends = page.search_for(tail)
-        ends = [e for e in ends if e.y0 >= r.y0 - 1]
-        if ends:
-            r |= ends[0]
-            # full-width block: extend horizontally to the text column
-            r.x0 = min(r.x0, 72.0)
-        return pno + 1, {"page": pno + 1, "x0": round(r.x0, 2), "y0": round(r.y0, 2),
-                         "x1": round(r.x1, 2), "y1": round(r.y1, 2)}
+        hit = pymupdf.Rect(starts[0])
+        for x0, y0, x1, y1, *_ in page.get_text("blocks"):
+            r = pymupdf.Rect(x0, y0, x1, y1)
+            if r.intersects(hit):
+                return pno + 1, {"page": pno + 1, "x0": round(r.x0, 2), "y0": round(r.y0, 2),
+                                 "x1": round(r.x1, 2), "y1": round(r.y1, 2)}
     return None, None
 
 
@@ -162,12 +157,17 @@ def enrich_graph(doc: dict, graph_path: Path) -> list[str]:
 
 
 def main() -> int:
-    slug = sys.argv[1] if len(sys.argv) > 1 else "hyre-sample"
+    # --keep-pdf: re-derive the document and evidence from the committed PDF (reportlab output
+    # differs between versions, and a new PDF changes the sha256 everything refers to).
+    keep_pdf = "--keep-pdf" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--keep-pdf"]
+    slug = args[0] if args else "hyre-sample"
     fix = ROOT / "fixtures" / "papers" / slug
     graph = ROOT / "fixtures" / "expected-graphs" / f"{slug}.graph.json"
     src = json.loads((fix / "paper.source.json").read_text())
     pdf_path = fix / "paper.pdf"
-    build_pdf(src, pdf_path)
+    if not keep_pdf:
+        build_pdf(src, pdf_path)
     doc = build_document(src, pdf_path, "doc_" + slug.replace("-", "_"))
     (fix / "normalized-document.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     print(f'pdf: {doc["source"]["page_count"]} pages, {len(doc["blocks"])} blocks, {len(doc["warnings"])} warnings')
