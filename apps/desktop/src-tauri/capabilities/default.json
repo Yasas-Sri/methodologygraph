@@ -18,6 +18,7 @@
     "allow-get-settings",
     "allow-save-settings",
     "allow-cancel-job",
-    "allow-start-parse"
+    "allow-start-parse",
+    "allow-test-connection"
   ]
 }

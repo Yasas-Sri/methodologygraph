@@ -76,6 +76,10 @@ impl Default for Settings {
 pub enum SettingsError {
     #[error("invalid settings: {0}")]
     Invalid(String),
+    #[error(
+        "{0} is a remote endpoint: paper text would leave this machine. Confirm it by saving it in Settings first."
+    )]
+    RemoteNotConfirmed(String),
     #[error("{path}: {source}")]
     Io {
         path: PathBuf,
@@ -113,6 +117,34 @@ impl Settings {
             );
         }
         Ok(())
+    }
+}
+
+impl Settings {
+    /// The worker protocol's `provider` object, for any request that sends text to the model.
+    /// Refuses a remote endpoint the user hasn't confirmed (architecture.md §12).
+    pub fn worker_provider(&self) -> Result<serde_json::Value, SettingsError> {
+        let url = &self.provider.base_url;
+        if is_remote(url) && !self.remote_warning_acknowledged {
+            return Err(SettingsError::RemoteNotConfirmed(url.clone()));
+        }
+        serde_json::to_value(&self.provider).map_err(|e| SettingsError::Invalid(e.to_string()))
+    }
+}
+
+/// Same rule as the UI's `isRemote`: anything but localhost, 127.0.0.0/8 and ::1 is remote. An
+/// unparsable URL counts as remote, so the gate fails closed.
+pub fn is_remote(base_url: &str) -> bool {
+    use url::Host;
+    match url::Url::parse(base_url)
+        .ok()
+        .as_ref()
+        .and_then(url::Url::host)
+    {
+        Some(Host::Domain(d)) => !d.eq_ignore_ascii_case("localhost"),
+        Some(Host::Ipv4(ip)) => !ip.is_loopback(),
+        Some(Host::Ipv6(ip)) => !ip.is_loopback(),
+        None => true,
     }
 }
 

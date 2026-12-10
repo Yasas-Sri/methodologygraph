@@ -174,13 +174,35 @@ pub async fn save_settings(
     dir: State<'_, ConfigDir>,
     settings: Settings,
 ) -> Result<(), CommandError> {
-    settings::save(&dir.0, &settings).map_err(|e| CommandError {
+    settings::save(&dir.0, &settings).map_err(settings_error)
+}
+
+fn settings_error(e: SettingsError) -> CommandError {
+    CommandError {
         code: match e {
             SettingsError::Invalid(_) => "invalid_settings",
+            SettingsError::RemoteNotConfirmed(_) => "remote_not_confirmed",
             SettingsError::Io { .. } => "io",
         },
         message: e.to_string(),
-    })
+    }
+}
+
+/// Settings' "Test connection": one tiny request with the saved provider (`test_provider`);
+/// returns the job id. A remote endpoint must have been confirmed first.
+#[tauri::command]
+pub async fn test_connection(
+    jobs: State<'_, crate::jobs::Supervisor>,
+    config: State<'_, ConfigDir>,
+) -> Result<String, CommandError> {
+    let provider = settings::load(&config.0)
+        .worker_provider()
+        .map_err(settings_error)?;
+    Ok(jobs.submit(
+        "test_provider",
+        serde_json::json!({ "provider": provider }),
+        None,
+    ))
 }
 
 /// Cancel a queued or running job; false if it is unknown or already finished.

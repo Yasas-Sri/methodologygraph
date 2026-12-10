@@ -117,3 +117,60 @@ fn anthropic_kind_round_trips_and_has_no_json_object_mode() {
     assert!(on_disk.contains("\"kind\": \"anthropic\""));
     assert_eq!(settings::load(dir.path()), s);
 }
+
+#[test]
+fn remote_endpoints_match_the_ui_rule() {
+    for local in [
+        "http://localhost:8080/v1",
+        "http://LOCALHOST/v1",
+        "http://127.0.0.1:8080/v1",
+        "http://127.4.5.6/v1",
+        "http://[::1]:8080/v1",
+    ] {
+        assert!(!settings::is_remote(local), "{local}");
+    }
+    for remote in [
+        "https://api.openai.com/v1",
+        "http://localhost.evil.com/v1",
+        "http://192.168.1.5:8080/v1",
+        "not a url",
+    ] {
+        assert!(settings::is_remote(remote), "{remote}");
+    }
+}
+
+#[test]
+fn worker_provider_refuses_an_unconfirmed_remote_endpoint() {
+    let mut s = Settings::default();
+    s.provider.base_url = "https://api.anthropic.com".into();
+    s.provider.kind = ProviderKind::Anthropic;
+    s.provider.api_key_env = Some("ANTHROPIC_API_KEY".into());
+    assert!(matches!(
+        s.worker_provider(),
+        Err(SettingsError::RemoteNotConfirmed(_))
+    ));
+    s.remote_warning_acknowledged = true;
+    let provider = s.worker_provider().unwrap();
+
+    // The request Rust sends is valid per the protocol schema (and carries no key).
+    let schema: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../schemas/worker-protocol.schema.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let request = serde_json::json!({"kind": "request", "id": "job_1", "method": "test_provider",
+        "params": {"provider": provider}});
+    assert!(
+        jsonschema::validator_for(&schema)
+            .unwrap()
+            .is_valid(&request),
+        "{request}"
+    );
+    assert_eq!(provider["api_key_env"], "ANTHROPIC_API_KEY");
+
+    // A local endpoint needs no confirmation.
+    assert!(Settings::default().worker_provider().is_ok());
+}
