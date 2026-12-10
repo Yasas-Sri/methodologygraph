@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.local/schemas/llm/stage_groups.schema.json",
+  "title": "Stage groups",
+  "description": "Response of prompts/group_stages.md (mirror of its OUTPUT section). Validated before use (CLAUDE.md rule 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stages",
+    "top_level_ids"
+  ],
+  "properties": {
+    "stages": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "contribution",
+          "phase",
+          "member_ids",
+          "evidence"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "contribution": {
+            "enum": [
+              "novel",
+              "reused",
+              "unknown"
+            ]
+          },
+          "phase": {
+            "enum": [
+              "training",
+              "inference",
+              "both",
+              "unknown"
+            ]
+          },
+          "member_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "top_level_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

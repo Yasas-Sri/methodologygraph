@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.local/schemas/llm/node_candidates.schema.json",
+  "title": "Node candidates",
+  "description": "Response of prompts/extract_nodes.md (mirror of its OUTPUT section). Validated before use (CLAUDE.md rule 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidates"
+  ],
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "local_id",
+          "name",
+          "aliases",
+          "type",
+          "description",
+          "contribution",
+          "reused_from",
+          "phase",
+          "inputs",
+          "outputs",
+          "attributes",
+          "notation",
+          "missing",
+          "stated",
+          "evidence"
+        ],
+        "properties": {
+          "local_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "enum": [
+              "dataset",
+              "preprocessing",
+              "augmentation",
+              "model",
+              "component",
+              "algorithm",
+              "representation",
+              "training",
+              "objective",
+              "optimizer",
+              "evaluation",
+              "metric",
+              "baseline",
+              "output",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "contribution": {
+            "enum": [
+              "novel",
+              "reused",
+              "unknown"
+            ]
+          },
+          "reused_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phase": {
+            "enum": [
+              "training",
+              "inference",
+              "both",
+              "unknown"
+            ]
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "value",
+                "unit",
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            }
+          },
+          "notation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "symbol",
+                "meaning",
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "symbol": {
+                  "type": "string"
+                },
+                "meaning": {
+                  "type": "string"
+                },
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "note"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "stated": {
+            "enum": [
+              "explicit",
+              "inferred"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

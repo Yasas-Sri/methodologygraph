@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.local/schemas/llm/edge_candidates.schema.json",
+  "title": "Edge candidates",
+  "description": "Response of prompts/extract_edges.md (mirror of its OUTPUT section). Validated before use (CLAUDE.md rule 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edges",
+    "missing_components"
+  ],
+  "properties": {
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "type",
+          "label",
+          "stated",
+          "reason",
+          "evidence"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "data_flow",
+              "sequence",
+              "trained_with",
+              "configured_by",
+              "evaluated_by",
+              "compared_against",
+              "derived_from",
+              "related_to"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "stated": {
+            "enum": [
+              "explicit",
+              "inferred"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when inferred, else null (checked in code)"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "missing_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "passage_id",
+          "quote"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "passage_id": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Verbatim from the passage"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://methodgraph.local/schemas/llm/repro_candidates.schema.json",
+  "title": "Reproducibility checklist",
+  "description": "Response of prompts/extract_reproducibility.md (mirror of its OUTPUT section). Validated before use (CLAUDE.md rule 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 19,
+      "maxItems": 19,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "status",
+          "value",
+          "evidence"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "datasets",
+              "dataset_splits",
+              "preprocessing",
+              "model_architecture",
+              "model_size",
+              "objective",
+              "optimizer",
+              "learning_rate",
+              "lr_schedule",
+              "batch_size",
+              "training_steps_or_epochs",
+              "stopping_criterion",
+              "random_seeds",
+              "hardware",
+              "training_time",
+              "evaluation_metrics",
+              "baselines",
+              "code_availability",
+              "data_availability"
+            ]
+          },
+          "status": {
+            "enum": [
+              "found",
+              "partial",
+              "not_found"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passage_id",
+                "quote"
+              ],
+              "properties": {
+                "passage_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "Verbatim from the passage"
+                }
+              }
+            }
+          }
+        },
+        "description": "not_found: value null and evidence empty; found/partial: evidence non-empty (checked in code)"
+      }
+    }
+  }
+}
