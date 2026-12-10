@@ -2,17 +2,24 @@ pub mod commands;
 pub mod document;
 pub mod fs_util;
 pub mod graph;
+pub mod jobs;
 pub mod library;
 pub mod project;
 pub mod settings;
 pub mod storage;
+pub mod worker;
 
 use std::sync::Mutex;
 
-use tauri::{Manager, RunEvent};
+use std::sync::Arc;
+use std::time::Duration;
+
+use tauri::{Emitter, Manager, RunEvent};
 
 use commands::{AppState, ConfigDir};
+use jobs::Supervisor;
 use library::Library;
+use worker::{WorkerCommand, WorkerEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() -> tauri::Result<()> {
@@ -22,6 +29,16 @@ pub fn run() -> tauri::Result<()> {
             let library = Library::open(&app.path().app_data_dir()?)?;
             app.manage::<AppState>(Mutex::new(library));
             app.manage(ConfigDir(app.path().app_config_dir()?));
+            // Worker events reach the UI as `job-event` (Backend.onJobEvent). The worker is
+            // the repo's, through uv, until the release sidecar exists (P6-04).
+            let handle = app.handle().clone();
+            let sink = Arc::new(move |e: &WorkerEvent| {
+                if let Err(err) = handle.emit("job-event", e) {
+                    tracing::warn!("could not emit job event: {err}");
+                }
+            });
+            let app_log = app.path().app_data_dir()?.join("logs/worker.log");
+            app.manage(Supervisor::new(WorkerCommand::dev(), app_log, sink));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,14 +54,19 @@ pub fn run() -> tauri::Result<()> {
             commands::pick_pdf,
             commands::get_settings,
             commands::save_settings,
+            commands::cancel_job,
         ])
         .build(tauri::generate_context!())?;
     app.run(|app, event| {
-        if let RunEvent::Exit = event
-            && let Some(state) = app.try_state::<AppState>()
-            && let Ok(mut library) = state.lock()
-        {
-            library.close_all();
+        if let RunEvent::Exit = event {
+            if let Some(state) = app.try_state::<AppState>()
+                && let Ok(mut library) = state.lock()
+            {
+                library.close_all();
+            }
+            if let Some(jobs) = app.try_state::<Supervisor>() {
+                jobs.shutdown(Duration::from_secs(2));
+            }
         }
     });
     Ok(())

@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "pick_pdf",
     "get_settings",
     "save_settings",
+    "cancel_job",
 ];
 
 fn main() {

@@ -182,3 +182,12 @@ pub async fn save_settings(
         message: e.to_string(),
     })
 }
+
+/// Cancel a queued or running job; false if it is unknown or already finished.
+#[tauri::command]
+pub async fn cancel_job(
+    jobs: State<'_, crate::jobs::Supervisor>,
+    job_id: String,
+) -> Result<bool, CommandError> {
+    Ok(jobs.cancel(&job_id))
+}
